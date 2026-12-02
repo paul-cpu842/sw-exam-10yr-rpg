@@ -1,0 +1,17 @@
+{
+  "name": "社工師上榜大冒險・十年考古題庫",
+  "short_name": "社工師題庫",
+  "description": "106–115年專技社工師 5 科 204 申論全擬答與 4,080 選擇題遊戲化雲端刷題神器",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090d1a",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
