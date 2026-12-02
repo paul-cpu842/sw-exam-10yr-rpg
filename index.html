@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#090d1a">
+<meta name="theme-color" content="#080c17">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" href="./icon.svg">
-<title>社工師上榜大冒險｜106–115年十年題庫・遊戲化刷題與雲端同步</title>
+<title>社工師上榜大冒險｜番茄鐘・必考閃卡・啦啦隊應援・雲端同步</title>
 <style>
 :root {
   color-scheme: dark light;
@@ -73,569 +73,425 @@ body {
   line-height: 1.72;
   -webkit-font-smoothing: antialiased;
 }
-canvas#fxCanvas {
+canvas#fxCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+
+/* 🔐 FULLSCREEN PASSCODE LOCK GATE */
+#lockGate {
   position: fixed;
   inset: 0;
-  pointer-events: none;
-  z-index: 999;
+  z-index: 5000;
+  background: radial-gradient(ellipse at 30% 20%, rgba(99,102,241,.35), #060913 70%);
+  display: grid;
+  place-items: center;
+  padding: 20px;
 }
+.lock-box {
+  width: min(440px, 94vw);
+  background: rgba(17, 24, 43, .94);
+  border: 1.5px solid rgba(129, 140, 248, .55);
+  border-radius: 26px;
+  padding: 32px 26px;
+  text-align: center;
+  box-shadow: 0 24px 64px rgba(0,0,0,.65);
+  color: #f8fafc;
+}
+.lock-icon {
+  width: 68px; height: 68px; margin: 0 auto 12px;
+  border-radius: 20px;
+  background: var(--primary-grad);
+  display: grid; place-items: center;
+  font-size: 32px;
+  box-shadow: 0 0 28px rgba(99,102,241,.5);
+}
+.lock-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid rgba(148,163,184,.3);
+  background: #0b1120;
+  color: #fff;
+  font-size: 1.1rem;
+  text-align: center;
+  letter-spacing: 3px;
+  margin: 14px 0 12px;
+}
+.lock-input:focus { outline: none; border-color: #818cf8; }
+body.locked header, body.locked main { display: none !important; }
 
 /* Header & RPG HUD */
 header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--surface-solid) 86%, transparent);
+  background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border);
 }
-.header-wrap {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 12px 18px 10px;
-}
-.top-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.header-wrap { max-width: 1280px; margin: 0 auto; padding: 11px 16px 9px; }
+.top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 11px; }
 .brand-orb {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 44px; height: 44px; border-radius: 14px;
   background: var(--primary-grad);
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  font-weight: 900;
-  color: #fff;
-  box-shadow: 0 0 22px rgba(99,102,241,.45);
+  display: grid; place-items: center;
+  font-size: 21px; font-weight: 900; color: #fff;
+  box-shadow: 0 0 20px rgba(99,102,241,.45);
   flex-shrink: 0;
 }
 .brand h1 {
-  margin: 0;
-  font-size: 1.08rem;
-  font-weight: 900;
-  letter-spacing: .3px;
+  margin: 0; font-size: 1.04rem; font-weight: 900;
   background: var(--primary-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.hud-mini {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: .78rem;
-  color: var(--text-muted);
-}
-.xp-bar-mini {
-  width: 110px;
-  height: 8px;
-  background: var(--surface-2);
-  border-radius: 999px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-}
-.xp-fill {
-  height: 100%;
-  background: var(--primary-grad);
-  border-radius: 999px;
-  transition: width .45s cubic-bezier(.22,1,.36,1);
-}
-.hud-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-}
+.hud-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: .75rem; color: var(--text-muted); }
+.xp-bar-mini { width: 96px; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.xp-fill { height: 100%; background: var(--primary-grad); transition: width .45s cubic-bezier(.22,1,.36,1); }
+.hud-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ctrl-btn {
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  padding: 7px 12px;
+  padding: 6px 11px;
   border-radius: 11px;
-  font-size: .78rem;
-  font-weight: 700;
+  font-size: .76rem;
+  font-weight: 800;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  transition: transform .12s, border-color .15s, background .15s;
+  display: inline-flex; align-items: center; gap: 4px;
+  transition: transform .12s, border-color .15s;
 }
 .ctrl-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
 .ctrl-btn.sync-ok { border-color: var(--success); color: var(--success); background: var(--success-soft); }
-.ctrl-btn.sync-ing { border-color: var(--warn); color: var(--warn); }
+.ctrl-btn.pomo-active { border-color: #fb7185; color: #fb7185; background: rgba(244,63,94,.16); animation: pulseSoft 1.8s infinite; }
+.ctrl-btn.pomo-break { border-color: #34d399; color: #34d399; background: rgba(16,185,129,.16); }
+@keyframes pulseSoft { 0%,100% { box-shadow: 0 0 0 0 rgba(244,63,94,.35); } 50% { box-shadow: 0 0 0 6px rgba(244,63,94,0); } }
 
 .stat-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: .76rem;
-  font-weight: 800;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: .74rem; font-weight: 800;
+  background: var(--surface-2); border: 1px solid var(--border);
 }
 .stat-chip.fire { color: #fb923c; border-color: rgba(251,146,60,.38); background: rgba(251,146,60,.12); }
 .stat-chip.combo { color: #facc15; border-color: rgba(250,204,21,.4); background: rgba(250,204,21,.13); }
 
-nav.tabs {
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-}
+nav.tabs { display: flex; gap: 6px; margin-top: 9px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 nav.tabs::-webkit-scrollbar { display: none; }
 .tab-btn {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  padding: 8px 14px;
-  border-radius: 12px;
-  font-size: .85rem;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: .16s;
+  border: 1px solid transparent; background: transparent; color: var(--text-muted);
+  padding: 8px 13px; border-radius: 12px; font-size: .84rem; font-weight: 800;
+  cursor: pointer; white-space: nowrap; transition: .16s;
 }
 .tab-btn:hover { background: var(--surface-2); color: var(--text); }
-.tab-btn.active {
-  background: var(--primary-grad);
-  color: #fff;
-  box-shadow: 0 4px 16px rgba(99,102,241,.36);
-}
+.tab-btn.active { background: var(--primary-grad); color: #fff; box-shadow: 0 4px 16px rgba(99,102,241,.36); }
 
-main {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 20px 16px 70px;
-}
+main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 80px; }
 .view { display: none; animation: fadeIn .22s ease; }
 .view.active { display: block; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-/* Surfaces & Typography */
+/* 🍅 FLOATING POMODORO PANEL */
+#pomoPanel {
+  position: fixed;
+  top: 78px;
+  right: 18px;
+  z-index: 180;
+  width: min(340px, 92vw);
+  background: var(--surface-solid);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 18px 20px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.5);
+}
+.pomo-ring-wrap { position: relative; width: 146px; height: 146px; margin: 10px auto 12px; display: grid; place-items: center; }
+.pomo-ring-wrap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.pomo-time-big { font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.pomo-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+.pomo-chip {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  border-radius: 10px; padding: 6px 4px; font-size: .74rem; font-weight: 800; cursor: pointer;
+}
+.pomo-chip.active { background: var(--primary-grad); color: #fff; border-color: transparent; }
+
+/* Surfaces & Controls */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 22px;
-  margin-bottom: 18px;
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 22px; margin-bottom: 18px; box-shadow: var(--shadow); backdrop-filter: blur(10px);
 }
 .card h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 900; }
 .card h3 { margin: 18px 0 10px; font-size: 1rem; font-weight: 800; }
 
 .hero-panel {
   background: linear-gradient(135deg, rgba(99,102,241,.22), rgba(139,92,246,.16) 55%, rgba(6,182,212,.18));
-  border: 1px solid var(--border-strong);
-  border-radius: 22px;
-  padding: 22px;
-  margin-bottom: 18px;
-  box-shadow: var(--shadow);
+  border: 1px solid var(--border-strong); border-radius: 22px; padding: 20px 22px; margin-bottom: 18px; box-shadow: var(--shadow);
 }
-.quest-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
-  margin-top: 14px;
-}
-.quest-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 13px 15px;
-}
+.quest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 11px; margin-top: 12px; }
+.quest-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
 .quest-card.done { border-color: var(--success); background: var(--success-soft); }
-.quest-top { display: flex; justify-content: space-between; font-size: .82rem; font-weight: 800; margin-bottom: 6px; }
+.quest-top { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 800; margin-bottom: 6px; }
 .quest-bar { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
 .quest-fill { height: 100%; background: var(--primary-grad); transition: width .35s; }
 .quest-card.done .quest-fill { background: var(--success); }
 
-/* Mode launch buttons */
-.mode-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.mode-card {
-  text-align: left;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
+/* Cheer Progress Meter in Arena */
+.cheer-meter {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  background: linear-gradient(90deg, rgba(250,204,21,.16), rgba(244,63,94,.16));
+  border: 1.5px solid rgba(250,204,21,.45);
   border-radius: 16px;
-  padding: 16px 18px;
-  color: var(--text);
-  cursor: pointer;
-  transition: transform .15s, border-color .15s, box-shadow .15s;
+  padding: 11px 16px;
+  margin-bottom: 14px;
 }
-.mode-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--primary);
-  box-shadow: 0 12px 28px rgba(99,102,241,.22);
+.baseball-dots { display: flex; gap: 7px; align-items: center; }
+.b-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid rgba(250,204,21,.5);
+  background: var(--surface-solid);
+  display: grid; place-items: center; font-size: 14px;
+  transition: transform .2s, background .2s;
 }
-.mode-card.active {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-.mode-icon { font-size: 1.6rem; margin-bottom: 4px; display: block; }
-.mode-title { font-size: .98rem; font-weight: 900; display: block; }
-.mode-desc { font-size: .78rem; color: var(--text-muted); display: block; margin-top: 2px; }
+.b-dot.lit { background: linear-gradient(135deg,#facc15,#f97316); border-color: #fde047; transform: scale(1.12); box-shadow: 0 0 12px rgba(250,204,21,.5); }
 
-/* Toolbar */
+.mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 11px; margin-bottom: 16px; }
+.mode-card {
+  text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px;
+  padding: 15px 16px; color: var(--text); cursor: pointer; transition: transform .15s, border-color .15s;
+}
+.mode-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.mode-card.active { border-color: var(--primary); background: var(--primary-soft); }
+.mode-icon { font-size: 1.5rem; display: block; margin-bottom: 3px; }
+.mode-title { font-size: .95rem; font-weight: 900; display: block; }
+.mode-desc { font-size: .76rem; color: var(--text-muted); display: block; margin-top: 2px; }
+
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow);
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--shadow);
 }
 .toolbar select, .toolbar input[type="search"], .field-input {
-  padding: 10px 13px;
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-solid);
-  color: var(--text);
-  font-size: .88rem;
-  font-family: inherit;
+  padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 12px;
+  background: var(--surface-solid); color: var(--text); font-size: .88rem; font-family: inherit;
 }
-.toolbar input[type="search"] { min-width: 220px; flex: 1; }
+.toolbar input[type="search"] { min-width: 210px; flex: 1; }
 .btn {
-  padding: 10px 16px;
-  border-radius: 12px;
-  border: 1.5px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: .88rem;
-  font-weight: 800;
-  cursor: pointer;
-  font-family: inherit;
-  transition: transform .12s, filter .15s;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  padding: 10px 16px; border-radius: 12px; border: 1.5px solid var(--border);
+  background: var(--surface-2); color: var(--text); font-size: .88rem; font-weight: 800;
+  cursor: pointer; font-family: inherit; transition: transform .12s, filter .15s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .btn-primary { background: var(--primary-grad); color: #fff; border-color: transparent; box-shadow: 0 5px 18px rgba(99,102,241,.35); }
 .btn-success { background: var(--success); color: #052e16; border-color: transparent; }
 .btn-danger { background: var(--danger); color: #fff; border-color: transparent; }
+.btn-gold { background: linear-gradient(135deg,#f59e0b,#facc15); color: #1c1917; border-color: transparent; }
 .btn-lg { padding: 13px 22px; font-size: .98rem; border-radius: 14px; }
 
-/* Badges */
 .badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: .74rem;
-  font-weight: 800;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text-muted);
-  border: 1px solid var(--border);
+  display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; font-weight: 800;
+  padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border);
 }
 .badge-primary { background: var(--primary-soft); color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
 .badge-success { background: var(--success-soft); color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
 .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
 .badge-danger { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 
-/* Arena Stage (Single Question Immersive Card) */
+/* Arena Question Stage */
 .arena-shell {
-  background: var(--surface);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 24px;
-  padding: 26px;
-  box-shadow: var(--shadow);
-  position: relative;
-  overflow: hidden;
+  background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: 24px;
+  padding: 26px; box-shadow: var(--shadow); position: relative; overflow: hidden;
 }
-.arena-progress-track {
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 6px;
-  background: var(--surface-2);
-}
-.arena-progress-fill {
-  height: 100%;
-  background: var(--primary-grad);
-  transition: width .3s ease;
-}
-.arena-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.q-stem {
-  font-size: 1.22rem;
-  font-weight: 800;
-  line-height: 1.72;
-  white-space: pre-wrap;
-  margin-bottom: 20px;
-  letter-spacing: .2px;
-}
-.opts-stack {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.opts-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-}
+.arena-progress-track { position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--surface-2); }
+.arena-progress-fill { height: 100%; background: var(--primary-grad); transition: width .3s ease; }
+.arena-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+.q-stem { font-size: 1.22rem; font-weight: 800; line-height: 1.72; white-space: pre-wrap; margin-bottom: 20px; }
+.opts-stack { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 16px; }
+.opts-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .opt-btn {
-  text-align: left;
-  padding: 16px 18px;
-  border: 2px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface-solid);
-  color: var(--text);
-  font-size: 1.04rem;
-  line-height: 1.62;
-  font-family: inherit;
-  cursor: pointer;
-  transition: transform .12s, border-color .14s, background .14s, box-shadow .14s;
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
+  text-align: left; padding: 16px 18px; border: 2px solid var(--border); border-radius: 16px;
+  background: var(--surface-solid); color: var(--text); font-size: 1.04rem; line-height: 1.62;
+  font-family: inherit; cursor: pointer; transition: transform .12s, border-color .14s, background .14s;
+  display: flex; align-items: flex-start; gap: 13px;
 }
-.opt-btn:hover {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  transform: translateX(3px);
-}
-.opt-btn.selected {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent);
-}
-.opt-btn.correct {
-  border-color: var(--success);
-  background: var(--success-soft);
-  box-shadow: 0 0 22px rgba(52,211,153,.22);
-  font-weight: 700;
-  animation: popOk .26s ease;
-}
-.opt-btn.wrong {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-  animation: shakeNo .3s ease;
-}
+.opt-btn:hover { border-color: var(--primary); background: var(--primary-soft); transform: translateX(3px); }
+.opt-btn.selected { border-color: var(--primary); background: var(--primary-soft); }
+.opt-btn.correct { border-color: var(--success); background: var(--success-soft); font-weight: 700; animation: popOk .26s ease; }
+.opt-btn.wrong { border-color: var(--danger); background: var(--danger-soft); animation: shakeNo .3s ease; }
 @keyframes popOk { 0% { transform: scale(.98); } 50% { transform: scale(1.015); } 100% { transform: scale(1); } }
 @keyframes shakeNo { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .opt-key {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--primary);
-  font-weight: 900;
-  font-size: .92rem;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  margin-top: 1px;
+  width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2); color: var(--primary);
+  font-weight: 900; font-size: .92rem; display: grid; place-items: center; flex-shrink: 0; margin-top: 1px;
 }
 .opt-btn.correct .opt-key { background: var(--success); color: #052e16; }
 .opt-btn.wrong .opt-key { background: var(--danger); color: #fff; }
-
-.feedback-panel {
-  border-radius: 16px;
-  padding: 16px 18px;
-  margin-top: 14px;
-  font-size: .95rem;
-  line-height: 1.75;
-  background: var(--surface-2);
-  border: 1.5px solid var(--border);
-}
+.feedback-panel { border-radius: 16px; padding: 16px 18px; margin-top: 14px; font-size: .95rem; line-height: 1.75; background: var(--surface-2); border: 1.5px solid var(--border); }
 .feedback-panel.ok { border-color: var(--success); background: var(--success-soft); }
 .feedback-panel.bad { border-color: var(--danger); background: var(--danger-soft); }
-.alert-box {
-  background: var(--warn-soft);
-  border-left: 5px solid var(--warn);
-  padding: 13px 16px;
-  border-radius: 10px;
-  font-size: .92rem;
-  margin-top: 12px;
-}
-.arena-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
+.alert-box { background: var(--warn-soft); border-left: 5px solid var(--warn); padding: 13px 16px; border-radius: 10px; font-size: .92rem; margin-top: 12px; }
+.arena-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 
-/* Floating XP Toast */
-.float-toast {
-  position: fixed;
-  top: 86px;
-  right: 22px;
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  pointer-events: none;
+/* 🃏 3D FLASHCARD VIEW */
+.fc-scene {
+  perspective: 1400px;
+  max-width: 820px;
+  margin: 14px auto 18px;
 }
-.toast-pill {
-  background: var(--primary-grad);
-  color: #fff;
-  font-weight: 900;
-  font-size: .92rem;
-  padding: 10px 18px;
-  border-radius: 999px;
-  box-shadow: 0 10px 28px rgba(99,102,241,.45);
-  animation: toastIn .3s ease, toastOut .4s ease 2.1s forwards;
-}
-.toast-pill.gold { background: linear-gradient(135deg, #f59e0b, #eab308); color: #1c1917; }
-@keyframes toastIn { from { opacity: 0; transform: translateY(-12px) scale(.92); } to { opacity: 1; transform: none; } }
-@keyframes toastOut { to { opacity: 0; transform: translateY(-18px); } }
-
-/* Question Cards in Lists */
-.q-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 22px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow);
-  content-visibility: auto;
-  contain-intrinsic-size: 320px;
-}
-.q-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.q-meta-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.essay-body {
-  white-space: pre-wrap;
-  font-size: 1.02rem;
-  line-height: 1.92;
-  background: var(--surface-solid);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
-  margin-top: 12px;
-}
-
-/* Dashboard KPI & Charts */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
-}
-.kpi-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px;
-  box-shadow: var(--shadow);
-}
-.kpi-label { font-size: .8rem; color: var(--text-muted); font-weight: 700; }
-.kpi-val { font-size: 1.6rem; font-weight: 900; margin: 4px 0 2px; }
-.kpi-sub { font-size: .76rem; color: var(--text-muted); }
-
-.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.pill {
-  border: 1.5px solid var(--border);
-  background: var(--surface-solid);
-  color: var(--text);
-  padding: 8px 15px;
-  border-radius: 999px;
-  font-size: .86rem;
-  font-weight: 800;
+.fc-card {
+  position: relative;
+  min-height: 390px;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.22, 1, .36, 1);
   cursor: pointer;
 }
-.pill.active { background: var(--primary-grad); color: #fff; border-color: transparent; }
-
-.bar-row {
-  display: grid;
-  grid-template-columns: minmax(180px, 250px) 1fr 130px;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 11px;
-  font-size: .86rem;
+.fc-card.flipped { transform: rotateY(180deg); }
+.fc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 26px;
+  padding: 28px 28px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 18px 46px rgba(0,0,0,.35);
 }
-@media (max-width: 720px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } }
-.bar-track { height: 14px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
-
-.table-wrap { overflow-x: auto; }
-table.data-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
-table.data-table th, table.data-table td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; }
-table.data-table th { background: var(--surface-2); font-weight: 800; }
-.hm-cell { text-align: center !important; font-weight: 800; font-variant-numeric: tabular-nums; }
-
-/* Achievements */
-.badge-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+.fc-front {
+  background: linear-gradient(150deg, var(--surface-solid), color-mix(in srgb, var(--primary) 16%, var(--surface-solid)));
+  border: 2px solid var(--border-strong);
+}
+.fc-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(150deg, var(--surface-solid), color-mix(in srgb, var(--success) 16%, var(--surface-solid)));
+  border: 2px solid var(--success);
+  overflow-y: auto;
+}
+.fc-q-text {
+  font-size: 1.32rem;
+  font-weight: 900;
+  line-height: 1.65;
+  text-align: center;
+  margin: auto 0;
+  padding: 14px 4px;
+}
+.fc-a-text {
+  font-size: 1.02rem;
+  line-height: 1.82;
+  white-space: pre-wrap;
+  margin: 10px 0;
+}
+.fc-tip {
+  background: var(--warn-soft);
+  border-left: 4px solid var(--warn);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: .88rem;
+  margin-top: 8px;
+}
+.fc-actions {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
 }
-.ach-card {
-  border: 1.5px solid var(--border);
+
+/* ⚾ CPBL CHEERLEADER HOLOGRAPHIC CARD MODAL & GALLERY */
+dialog.cheer-modal {
+  width: min(460px, 94vw);
+  border: none;
+  background: transparent;
+  padding: 0;
+  overflow: visible;
+}
+dialog.cheer-modal::backdrop {
+  background: rgba(2, 6, 23, .82);
+  backdrop-filter: blur(8px);
+}
+.holo-card {
+  position: relative;
+  border-radius: 26px;
+  padding: 16px;
+  color: #fff;
+  box-shadow: 0 28px 70px rgba(0,0,0,.7), 0 0 40px rgba(250,204,21,.35);
+  overflow: hidden;
+  border: 2.5px solid rgba(255,255,255,.55);
+  animation: cardPop .42s cubic-bezier(.22,1.28,.36,1);
+}
+@keyframes cardPop { from { opacity: 0; transform: scale(.72) rotateY(-25deg); } to { opacity: 1; transform: scale(1) rotateY(0); } }
+.holo-card::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.26) 50%, transparent 65%);
+  animation: holoShine 3.2s linear infinite;
+  pointer-events: none;
+}
+@keyframes holoShine { from { transform: translateX(-55%) rotate(12deg); } to { transform: translateX(55%) rotate(12deg); } }
+.holo-art {
+  width: 100%;
+  aspect-ratio: 3 / 3.6;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 18px;
+  border: 2px solid rgba(255,255,255,.45);
+  display: block;
+}
+.holo-rarity {
+  position: absolute;
+  top: 26px; left: 26px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: .82rem;
+  letter-spacing: 1px;
+  background: linear-gradient(135deg,#facc15,#f97316);
+  color: #1c1917;
+  box-shadow: 0 4px 14px rgba(0,0,0,.45);
+  z-index: 2;
+}
+.holo-team-tag {
+  position: absolute;
+  top: 26px; right: 26px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: .74rem;
+  background: rgba(0,0,0,.62);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  z-index: 2;
+}
+.holo-info {
+  position: relative;
+  z-index: 2;
+  background: rgba(9, 13, 26, .82);
+  backdrop-filter: blur(10px);
   border-radius: 16px;
-  padding: 15px;
+  padding: 14px 16px;
+  margin-top: 12px;
+}
+.cheer-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 13px;
+}
+.cg-item {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--border);
   background: var(--surface-solid);
-  opacity: .5;
-  filter: grayscale(.75);
-  transition: .2s;
+  cursor: pointer;
+  transition: transform .15s;
 }
-.ach-card.unlocked {
-  opacity: 1;
-  filter: none;
-  border-color: var(--gold);
-  background: linear-gradient(135deg, rgba(250,204,21,.13), var(--surface-solid));
-  box-shadow: 0 6px 22px rgba(250,204,21,.15);
-}
-.ach-icon { font-size: 1.8rem; margin-bottom: 4px; }
-.ach-name { font-weight: 900; font-size: .92rem; }
-.ach-desc { font-size: .78rem; color: var(--text-muted); margin-top: 2px; }
+.cg-item:hover { transform: translateY(-3px); }
+.cg-item.locked { opacity: .42; filter: grayscale(1); cursor: default; }
+.cg-thumb { width: 100%; aspect-ratio: 3/3.4; object-fit: cover; object-position: top; display: block; }
+.cg-meta { padding: 9px 10px; font-size: .78rem; }
 
-/* Markdown Render */
-.md-render { font-size: .96rem; line-height: 1.85; }
-.md-render h2 { font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 22px; }
-.md-render h3 { font-size: 1.02rem; color: var(--primary); margin-top: 16px; }
-.md-render table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: .86rem; }
-.md-render th, .md-render td { border: 1px solid var(--border); padding: 9px 11px; }
-.md-render th { background: var(--surface-2); }
-.md-render blockquote { margin: 12px 0; padding: 10px 16px; border-left: 4px solid var(--primary); background: var(--surface-2); border-radius: 6px; }
-
-/* Modal */
+/* Standard Modals */
 dialog.sync-modal {
   width: min(640px, 94vw);
   border: 1.5px solid var(--border-strong);
@@ -645,41 +501,64 @@ dialog.sync-modal {
   padding: 0;
   box-shadow: 0 24px 60px rgba(0,0,0,.55);
 }
-dialog.sync-modal::backdrop {
-  background: rgba(2, 6, 23, .72);
-  backdrop-filter: blur(6px);
-}
-.modal-head {
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+dialog.sync-modal::backdrop { background: rgba(2, 6, 23, .72); backdrop-filter: blur(6px); }
+.modal-head { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
 .modal-body { padding: 20px 22px; font-size: .9rem; }
-.step-box {
-  background: var(--surface-2);
-  border-radius: 14px;
-  padding: 14px 16px;
-  margin-bottom: 14px;
-  font-size: .86rem;
-}
+.step-box { background: var(--surface-2); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; font-size: .86rem; }
 .step-box ol { margin: 6px 0 0 18px; padding: 0; }
-.step-box li { margin-bottom: 5px; }
 
+/* Toast, Lists, Charts */
+.float-toast { position: fixed; top: 86px; right: 20px; z-index: 600; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast-pill {
+  background: var(--primary-grad); color: #fff; font-weight: 900; font-size: .9rem;
+  padding: 10px 18px; border-radius: 999px; box-shadow: 0 10px 28px rgba(99,102,241,.45);
+  animation: toastIn .3s ease, toastOut .4s ease 2.2s forwards;
+}
+.toast-pill.gold { background: linear-gradient(135deg, #f59e0b, #eab308); color: #1c1917; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-12px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(-18px); } }
+
+.q-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 22px; margin-bottom: 16px; box-shadow: var(--shadow);
+  content-visibility: auto; contain-intrinsic-size: 320px;
+}
+.q-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.q-meta-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.essay-body { white-space: pre-wrap; font-size: 1.02rem; line-height: 1.92; background: var(--surface-solid); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-top: 12px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.kpi-label { font-size: .78rem; color: var(--text-muted); font-weight: 700; }
+.kpi-val { font-size: 1.55rem; font-weight: 900; margin: 4px 0 2px; }
+.kpi-sub { font-size: .74rem; color: var(--text-muted); }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pill { border: 1.5px solid var(--border); background: var(--surface-solid); color: var(--text); padding: 8px 15px; border-radius: 999px; font-size: .85rem; font-weight: 800; cursor: pointer; }
+.pill.active { background: var(--primary-grad); color: #fff; border-color: transparent; }
+.bar-row { display: grid; grid-template-columns: minmax(180px, 250px) 1fr 130px; align-items: center; gap: 12px; margin-bottom: 11px; font-size: .86rem; }
+@media (max-width: 720px) { .bar-row { grid-template-columns: 1fr; gap: 4px; } }
+.bar-track { height: 14px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
+.table-wrap { overflow-x: auto; }
+table.data-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+table.data-table th, table.data-table td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; }
+table.data-table th { background: var(--surface-2); font-weight: 800; }
+.hm-cell { text-align: center !important; font-weight: 800; font-variant-numeric: tabular-nums; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.ach-card { border: 1.5px solid var(--border); border-radius: 16px; padding: 14px; background: var(--surface-solid); opacity: .48; filter: grayscale(.75); }
+.ach-card.unlocked { opacity: 1; filter: none; border-color: var(--gold); background: linear-gradient(135deg, rgba(250,204,21,.13), var(--surface-solid)); }
+.md-render { font-size: .96rem; line-height: 1.85; }
+.md-render h2 { font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 22px; }
+.md-render h3 { font-size: 1.02rem; color: var(--primary); margin-top: 16px; }
+.md-render table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: .86rem; }
+.md-render th, .md-render td { border: 1px solid var(--border); padding: 9px 11px; }
+.md-render th { background: var(--surface-2); }
+.md-render blockquote { margin: 12px 0; padding: 10px 16px; border-left: 4px solid var(--primary); background: var(--surface-2); border-radius: 6px; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 22px 0; flex-wrap: wrap; }
 .star-btn { border: none; background: transparent; cursor: pointer; font-size: 1.25rem; padding: 4px 8px; border-radius: 8px; }
 .star-btn:hover { background: var(--surface-2); }
 .hidden { display: none !important; }
-.kbd-hint { font-size: .76rem; color: var(--text-muted); }
-kbd {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 1px 6px;
-  font-family: ui-monospace, monospace;
-  font-size: .75rem;
-}
+.kbd-hint { font-size: .75rem; color: var(--text-muted); }
+kbd { background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-family: ui-monospace, monospace; font-size: .74rem; }
 @media (max-width: 640px) {
   .arena-shell { padding: 18px 15px; }
   .q-stem { font-size: 1.12rem; }
@@ -688,9 +567,49 @@ kbd {
 }
 </style>
 </head>
-<body>
+<body class="locked">
 <canvas id="fxCanvas"></canvas>
 <div class="float-toast" id="toastStack"></div>
+
+<!-- 🔐 PASSCODE GATE -->
+<div id="lockGate">
+  <div class="lock-box">
+    <div class="lock-icon">🔐</div>
+    <h2 style="margin:0 0 6px;font-size:1.3rem;">社工師上榜大冒險・專屬題庫</h2>
+    <p style="margin:0;font-size:.85rem;color:#94a3b8;">此網站已啟用密碼保護，請輸入通關密碼進入刷題</p>
+    <input type="password" id="lockPassInput" class="lock-input" placeholder="請輸入通關密碼" autocomplete="current-password">
+    <button class="btn btn-primary btn-lg" id="lockUnlockBtn" style="width:100%;">🔓 解鎖進入題庫</button>
+    <div id="lockErrMsg" style="color:#fb7185;font-size:.84rem;min-height:22px;margin-top:10px;font-weight:700;"></div>
+    <div style="font-size:.74rem;color:#64748b;margin-top:8px;">採用 SHA-256 雜湊驗證｜支援跨裝置解鎖記憶</div>
+  </div>
+</div>
+
+<!-- 🍅 FLOATING POMODORO PANEL -->
+<div id="pomoPanel" class="hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+    <strong style="font-size:.98rem;">🍅 備考專注番茄鐘</strong>
+    <button class="ctrl-btn" id="closePomoBtn">✕</button>
+  </div>
+  <div style="font-size:.76rem;color:var(--text-muted);text-align:center;" id="pomoModeLabel">專注模式｜完成即賺 +120 XP！</div>
+  <div class="pomo-ring-wrap">
+    <svg viewBox="0 0 120 120" width="146" height="146">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(148,163,184,.2)" stroke-width="9"/>
+      <circle id="pomoRing" cx="60" cy="60" r="52" fill="none" stroke="#fb7185" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0"/>
+    </svg>
+    <div class="pomo-time-big" id="pomoBigTime">25:00</div>
+  </div>
+  <div class="pomo-presets">
+    <button class="pomo-chip active" data-pmin="25" data-ptype="focus">專注 25</button>
+    <button class="pomo-chip" data-pmin="50" data-ptype="focus">衝刺 50</button>
+    <button class="pomo-chip" data-pmin="5" data-ptype="break">短休 5</button>
+    <button class="pomo-chip" data-pmin="15" data-ptype="break">長休 15</button>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;">
+    <button class="btn btn-primary" id="pomoStartPauseBtn" style="flex:1;">▶ 開始專注</button>
+    <button class="btn" id="pomoResetBtn">↺ 重置</button>
+  </div>
+  <div style="text-align:center;font-size:.8rem;color:var(--text-muted);" id="pomoStatsText">今日已完成：0 顆 🍅｜累積 0 顆</div>
+</div>
 
 <header>
   <div class="header-wrap">
@@ -710,20 +629,23 @@ kbd {
       </div>
 
       <div class="hud-controls">
+        <button class="ctrl-btn" id="pomoToggleBtn" title="開啟／隱藏番茄鐘">🍅 25:00</button>
         <button class="ctrl-btn" id="fontDownBtn" title="縮小字體">A-</button>
         <button class="ctrl-btn" id="fontUpBtn" title="放大字體">A+</button>
-        <button class="ctrl-btn" id="soundBtn" title="開關音效">🔊 音效</button>
-        <button class="ctrl-btn" id="themeBtn" title="切換深色／護眼淺色">☀️ 淺色</button>
-        <button class="ctrl-btn" id="syncBtn" title="連結 GitHub 雲端同步跨裝置進度">☁️ GitHub 同步</button>
+        <button class="ctrl-btn" id="soundBtn" title="開關音效">🔊</button>
+        <button class="ctrl-btn" id="themeBtn" title="切換主題">☀️</button>
+        <button class="ctrl-btn" id="syncBtn" title="GitHub 雲端同步">☁️ 同步</button>
+        <button class="ctrl-btn" id="securityBtn" title="密碼鎖與安全設定">🔐</button>
       </div>
     </div>
 
     <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-view="arena">⚡ 閃電闖關刷題</button>
-      <button class="tab-btn" data-view="essays">✍️ 申論擬答庫 (204)</button>
-      <button class="tab-btn" data-view="mcqs">📚 選擇題全庫 (4,080)</button>
-      <button class="tab-btn" data-view="dashboard">📊 十年趨勢 & 116預測</button>
-      <button class="tab-btn" data-view="profile">🏆 成就・錯題本・同步</button>
+      <button class="tab-btn active" data-view="arena">⚡ 閃電闖關</button>
+      <button class="tab-btn" data-view="flashcards">🃏 必考閃卡 (100)</button>
+      <button class="tab-btn" data-view="essays">✍️ 申論擬答 (204)</button>
+      <button class="tab-btn" data-view="mcqs">📚 選擇全庫 (4,080)</button>
+      <button class="tab-btn" data-view="dashboard">📊 十年趨勢</button>
+      <button class="tab-btn" data-view="profile">⚾ 圖鑑・成就・同步</button>
     </nav>
   </div>
 </header>
@@ -734,44 +656,48 @@ kbd {
     <div class="hero-panel">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
         <div>
-          <div style="font-size:1.12rem;font-weight:900;">🎯 今日冒險任務（完成即拿額外 XP！）</div>
-          <div style="font-size:.82rem;color:var(--text-muted);">115年新制選擇占 <strong>60 分（每題 1.5 分）</strong>，每天闖關 15 題，輕鬆把選擇基本盤拉到 48+ 分！</div>
+          <div style="font-size:1.1rem;font-weight:900;">🎯 今日冒險任務（每答對 5 題解鎖中職啦啦隊加油卡！）</div>
+          <div style="font-size:.8rem;color:var(--text-muted);">115年新制選擇占 <strong>60 分（每題 1.5 分）</strong>，搭番茄鐘專注刷 15 題＋翻 10 張必考閃卡效果最好！</div>
         </div>
         <button class="btn btn-primary" id="quickDailyBtn">🚀 立刻開始今日 15 題挑戰</button>
       </div>
       <div class="quest-grid" id="questGrid"></div>
     </div>
 
+    <div class="cheer-meter">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <strong style="font-size:.92rem;" id="cheerMeterLabel">⚾ 再答對 5 題解鎖下一張「中職啦啦隊人氣女孩加油卡」！</strong>
+        <div class="baseball-dots" id="cheerDots"></div>
+      </div>
+      <button class="btn btn-gold" style="padding:7px 13px;font-size:.8rem;" id="openGalleryShortcutBtn">⚾ 應援圖鑑 (<span id="cheerCountMini">0</span>/24)</button>
+    </div>
+
     <div class="mode-grid">
       <button class="mode-card active" data-arena-mode="drill">
-        <span class="mode-icon">⚡</span>
-        <span class="mode-title">自由分科闖關</span>
-        <span class="mode-desc">自選科目、主題或精選詳解題，大字體單題沉浸刷題</span>
+        <span class="mode-icon">⚡</span><span class="mode-title">自由分科闖關</span>
+        <span class="mode-desc">自選科目、主題或精選詳解題，大字體沉浸刷題</span>
       </button>
       <button class="mode-card" data-arena-mode="wrong">
-        <span class="mode-icon">⚔️</span>
-        <span class="mode-title">錯題大魔王復仇戰</span>
-        <span class="mode-desc">專攻你的錯題本，成功消滅錯題直接賺 2 倍 XP！</span>
+        <span class="mode-icon">⚔️</span><span class="mode-title">錯題大魔王復仇戰</span>
+        <span class="mode-desc">專攻錯題本，消滅錯題直接賺 2 倍 XP！</span>
       </button>
       <button class="mode-card" data-arena-mode="mock">
-        <span class="mode-icon">⏱️</span>
-        <span class="mode-title">115 新制 40 題模擬考</span>
-        <span class="mode-desc">每題 1.5 分、滿分 60 分＋倒數計時，實戰測驗及格力</span>
+        <span class="mode-icon">⏱️</span><span class="mode-title">115 新制 40 題模擬考</span>
+        <span class="mode-desc">每題 1.5 分、滿分 60 分＋倒數計時實戰</span>
       </button>
       <button class="mode-card" data-arena-mode="law">
-        <span class="mode-icon">🚨</span>
-        <span class="mode-title">修法地雷 & 官方更正特訓</span>
-        <span class="mode-desc">精選 32 題官方更正＋151 題最新修法考題，絕不踩雷</span>
+        <span class="mode-icon">🚨</span><span class="mode-title">修法地雷 & 更正特訓</span>
+        <span class="mode-desc">32 題官方更正＋151 題最新修法考題必刷</span>
       </button>
     </div>
 
-    <div class="toolbar" id="arenaSetupBar">
+    <div class="toolbar">
       <select id="aSubSel"><option value="ALL">全部 5 科綜合</option></select>
       <select id="aYearSel"><option value="ALL">全部十年 (106–115)</option></select>
       <select id="aTopicSel"><option value="ALL">全部主題章節</option></select>
       <select id="aPoolSel">
         <option value="UNSEEN">優先抽尚未刷過的題目</option>
-        <option value="EXPLAINED">💡 僅抽精選深度詳解題 (140題)</option>
+        <option value="EXPLAINED">💡 僅抽精選詳解題 (140題)</option>
         <option value="ALL">全題庫隨機抽題</option>
       </select>
       <button class="btn btn-primary" id="aStartBtn">🎮 開始闖關 (15題)</button>
@@ -780,7 +706,23 @@ kbd {
     <div id="arenaStage"></div>
   </section>
 
-  <!-- VIEW 2: ESSAYS -->
+  <!-- VIEW 2: HIGH-YIELD EXAM FLASHCARDS -->
+  <section id="view-flashcards" class="view">
+    <div class="toolbar">
+      <select id="fcSubSel"><option value="ALL">全部 5 科（100 張必考卡）</option></select>
+      <select id="fcModeSel">
+        <option value="ALL">全部必考閃卡</option>
+        <option value="TODO">📌 只看尚未記熟</option>
+        <option value="LAW">🔥 只看最新修法必背卡</option>
+        <option value="WRONG_MCQ">❌ 把我的錯題本轉成閃卡</option>
+      </select>
+      <button class="btn" id="fcShuffleBtn">🔀 隨機洗牌</button>
+      <span id="fcProgressInfo" style="margin-left:auto;font-weight:800;font-size:.86rem;color:var(--primary);"></span>
+    </div>
+    <div id="fcStage"></div>
+  </section>
+
+  <!-- VIEW 3: ESSAYS -->
   <section id="view-essays" class="view">
     <div class="toolbar">
       <select id="eSubFilter"><option value="ALL">全部 5 科</option></select>
@@ -804,7 +746,7 @@ kbd {
     <div class="pager" id="ePager"></div>
   </section>
 
-  <!-- VIEW 3: FULL MCQ BANK -->
+  <!-- VIEW 4: FULL MCQ BANK -->
   <section id="view-mcqs" class="view">
     <div class="toolbar">
       <select id="mSubFilter"><option value="ALL">全部 5 科</option></select>
@@ -826,7 +768,7 @@ kbd {
     <div class="pager" id="mPager"></div>
   </section>
 
-  <!-- VIEW 4: DASHBOARD & TRENDS -->
+  <!-- VIEW 5: DASHBOARD & TRENDS -->
   <section id="view-dashboard" class="view">
     <div class="kpi-grid" id="kpiGrid"></div>
     <div class="card">
@@ -834,14 +776,8 @@ kbd {
       <div class="pill-row" id="dashSubjectPills"></div>
       <p id="dashSummary" style="color:var(--text-muted);margin-top:0;"></p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px;">
-        <div>
-          <h3>選擇題章節占比（106–115年）</h3>
-          <div id="dashMcqBars"></div>
-        </div>
-        <div>
-          <h3>申論題章節件數（106–115年）</h3>
-          <div id="dashEssayBars"></div>
-        </div>
+        <div><h3>選擇題章節占比（106–115年）</h3><div id="dashMcqBars"></div></div>
+        <div><h3>申論題章節件數（106–115年）</h3><div id="dashEssayBars"></div></div>
       </div>
       <h3>📅 十年章節熱度矩陣（選擇題）</h3>
       <div class="table-wrap" id="dashHeatmap"></div>
@@ -852,25 +788,34 @@ kbd {
         <div id="dashFullReport" class="md-render" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);"></div>
       </details>
     </div>
-
     <div class="card">
       <h2>⚠️ 刷舊題必讀：近五年重大修法避坑總覽</h2>
       <div class="table-wrap" id="lawSummaryTable"></div>
     </div>
   </section>
 
-  <!-- VIEW 5: PROFILE, BADGES, SYNC -->
+  <!-- VIEW 6: PROFILE, CHEER GALLERY, BADGES, SYNC -->
   <section id="view-profile" class="view">
     <div class="kpi-grid" id="progKpiGrid"></div>
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <h2 style="margin:0;">⚾ 中職六隊人氣啦啦隊・應援加油卡圖鑑（<span id="galleryCount">0</span> / 24）</h2>
+        <span style="font-size:.82rem;color:var(--text-muted);">每答對 5 題隨機解鎖一張新卡！點已解鎖卡片可重播加油語音與卡片</span>
+      </div>
+      <div class="cheer-gallery" id="cheerGallery"></div>
+    </div>
+
     <div class="card">
       <h2>🏅 社工師上榜成就徽章牆</h2>
       <div class="badge-grid" id="badgeGrid"></div>
     </div>
+
     <div class="card">
       <h2>📈 五科各科戰力分析</h2>
       <div class="table-wrap" id="progSubjectTable"></div>
       <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;">
-        <button class="btn btn-primary" id="openSyncFromProfileBtn">☁️ 設定／立即執行 GitHub 雲端同步</button>
+        <button class="btn btn-primary" id="openSyncFromProfileBtn">☁️ GitHub 跨裝置雲端同步</button>
         <button class="btn btn-success" id="goWrongArenaBtn">⚔️ 進入錯題復仇戰</button>
         <button class="btn" id="exportStateBtn">💾 備份紀錄 (JSON)</button>
         <label class="btn">📂 匯入備份<input type="file" id="importStateInput" accept=".json" style="display:none;"></label>
@@ -880,21 +825,25 @@ kbd {
   </section>
 </main>
 
-<!-- GITHUB CLOUD SYNC MODAL -->
+<!-- ⚾ CHEERLEADER POPUP CARD MODAL -->
+<dialog id="cheerModal" class="cheer-modal">
+  <div id="cheerCardHost"></div>
+</dialog>
+
+<!-- ☁️ GITHUB CLOUD SYNC MODAL -->
 <dialog id="syncModal" class="sync-modal">
   <div class="modal-head">
-    <div style="font-size:1.08rem;font-weight:900;">☁️ GitHub 跨裝置雲端同步中心</div>
+    <div style="font-size:1.06rem;font-weight:900;">☁️ GitHub 跨裝置雲端同步中心</div>
     <button class="ctrl-btn" id="closeSyncModalBtn">✕ 關閉</button>
   </div>
   <div class="modal-body">
     <div id="syncAccountBanner" class="step-box hidden" style="border:1.5px solid var(--success);background:var(--success-soft);"></div>
-
     <div class="step-box">
-      <strong>✨ 原理超簡單又安全：</strong>本功能透過你自己的 GitHub 帳號建立一個「<strong>私有 Secret Gist</strong>（僅本人可見）」來同步刷題紀錄、錯題本、收藏、等級 XP 與每日打卡。Token 只存在你各裝置的瀏覽器本機，絕不會傳給第三方！
+      <strong>✨ 安全私有同步：</strong>透過你自己的 GitHub 私有 <strong>Secret Gist</strong> 自動雙向同步刷題進度、錯題本、閃卡熟練度、番茄鐘紀錄、啦啦隊應援圖鑑與等級 XP！
       <ol>
-        <li>點下方按鈕前往 GitHub 建立專屬 Token（已預先幫你勾好 <code>gist</code> 權限），捲到最底點 <strong>Generate token</strong>。</li>
-        <li>把產生的 <code>ghp_...</code> 金鑰貼到下方欄位，按下「<strong>連結並立即雙向同步</strong>」。</li>
-        <li>在手機、iPad 或另一台電腦打開同一個網址，貼入同一把 Token，進度就會自動智慧合併同步！</li>
+        <li>點下方按鈕建立僅具 <code>gist</code> 權限的 Token（捲到底點 <strong>Generate token</strong>）。</li>
+        <li>貼入下方欄位按「<strong>連結並立即雙向同步</strong>」。</li>
+        <li>在手機／平板／電腦打開同一個網址貼入同一把 Token，進度永久同步！</li>
       </ol>
       <div style="margin-top:10px;">
         <a class="btn btn-primary" style="text-decoration:none;" target="_blank" rel="noopener"
@@ -903,17 +852,46 @@ kbd {
         </a>
       </div>
     </div>
-
     <div style="display:flex;flex-direction:column;gap:10px;">
-      <label style="font-weight:800;font-size:.88rem;">GitHub Personal Access Token（Classic, 勾選 <code>gist</code>）</label>
-      <input type="password" id="ghTokenInput" class="field-input" placeholder="貼上你的 ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+      <label style="font-weight:800;font-size:.86rem;">GitHub Personal Access Token（僅需勾選 <code>gist</code>）</label>
+      <input type="password" id="ghTokenInput" class="field-input" placeholder="貼上 ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off">
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
         <button class="btn btn-primary" id="ghConnectSyncBtn">☁️ 連結並立即雙向同步</button>
-        <button class="btn" id="ghForcePullBtn">⬇️ 從雲端拉取合併</button>
-        <button class="btn" id="ghForcePushBtn">⬆️ 立即推送到雲端</button>
-        <button class="btn btn-danger" id="ghDisconnectBtn">🔌 解除本裝置連結</button>
+        <button class="btn" id="ghForcePullBtn">⬇️ 拉取合併</button>
+        <button class="btn" id="ghForcePushBtn">⬆️ 立即推送</button>
+        <button class="btn btn-danger" id="ghDisconnectBtn">🔌 解除連結</button>
       </div>
       <div id="syncStatusMsg" style="font-size:.84rem;color:var(--text-muted);min-height:22px;"></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- 🔐 SECURITY & PASSCODE MODAL -->
+<dialog id="securityModal" class="sync-modal">
+  <div class="modal-head">
+    <div style="font-size:1.06rem;font-weight:900;">🔐 網站密碼鎖與 GitHub 安全保護</div>
+    <button class="ctrl-btn" id="closeSecModalBtn">✕ 關閉</button>
+  </div>
+  <div class="modal-body">
+    <div class="step-box" style="border-left:4px solid var(--success);">
+      <strong>🛡️ 安心保證：沒人能亂改您的 GitHub！</strong>
+      <ul style="margin:6px 0 0 18px;padding:0;">
+        <li>GitHub 倉庫（<code>paul-cpu842/sw-exam-10yr-rpg</code>）<strong>只有您本人登入才能修改或推送檔案</strong>，已幫您關閉公開 Wiki、Issues 與 Projects。</li>
+        <li>強烈建議同步開啟 <a href="https://github.com/settings/security" target="_blank" rel="noopener" style="color:var(--primary);font-weight:800;">GitHub 2FA 雙重驗證</a>，帳號防護等級直接拉滿。</li>
+        <li>本網站已內建 <strong>SHA-256 密碼鎖</strong>，陌生人就算點進網址也看不到您的題庫！</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-danger" id="lockNowBtn">🔒 立即鎖定目前畫面</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);width:100%;margin:4px 0;">
+      <label style="font-weight:800;font-size:.88rem;">🔑 變更本裝置密碼（或產生新密碼雜湊以同步更新全站）</label>
+      <input type="password" id="newPassInput" class="field-input" placeholder="輸入你想設定的新密碼（至少 4 碼）">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="saveCustomPassBtn">💾 套用新密碼（並透過 Gist 同步到各裝置）</button>
+      </div>
+      <div id="secMsg" style="font-size:.82rem;color:var(--text-muted);min-height:20px;"></div>
     </div>
   </div>
 </dialog>
@@ -921,20 +899,68 @@ kbd {
 <script src="./data.js"></script>
 <script>
 (() => {
+  // Pure-JS SHA-256 (works everywhere including file:// offline & HTTPS)
+  function sha256(ascii) {
+    function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+    const mp = Math.pow(2, 32);
+    let i, j, res = '', words = [], bl = ascii.length * 8;
+    const hash = [], k = [];
+    let pc = 0, isComp = {};
+    for (let cand = 2; pc < 64; cand++) {
+      if (!isComp[cand]) {
+        for (i = 0; i < 313; i += cand) isComp[i] = cand;
+        hash[pc] = (Math.pow(cand, .5) * mp) | 0;
+        k[pc++] = (Math.pow(cand, 1 / 3) * mp) | 0;
+      }
+    }
+    const bytes = new TextEncoder().encode(ascii);
+    let bin = '';
+    for (i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    bl = bin.length * 8;
+    bin += '\x80';
+    while (bin.length % 64 - 56) bin += '\x00';
+    for (i = 0; i < bin.length; i++) {
+      j = bin.charCodeAt(i);
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = ((bl / mp) | 0);
+    words[words.length] = (bl | 0);
+    for (j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16), oldH = hash.slice(0);
+      for (i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i]
+          + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+        const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash.unshift((t1 + t2) | 0);
+        hash[4] = (hash[4] + t1) | 0;
+        hash.pop();
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldH[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      res += ((b < 16) ? '0' : '') + b.toString(16);
+    }
+    return res;
+  }
+
+  const PASS_SALT = 'SW_EXAM_PAUL_SALT_2026:';
+  const DEFAULT_PASS_HASH = 'd87e2f125b9ca3aac0b6777d7b83496054db6085479d64c058738fa191a3c634';
+  const UNLOCK_KEY = 'sw_10yr_unlocked_hash_v3';
+
   const DATA = window.SW_EXAM_DATA || JSON.parse(document.getElementById('app-data').textContent);
   const STORAGE_KEY = 'sw_10yr_rpg_state_v2';
-  const OLD_V1_KEY = 'sw_10yr_study_state_v1';
   const SYNC_CFG_KEY = 'sw_10yr_github_sync_cfg_v1';
   const GIST_FILENAME = 'sw_exam_10yr_progress_sync.json';
   const GIST_DESC = '社工師十年考古題庫（106–115年）跨裝置學習進度同步檔（自動維護，請勿刪除）';
 
   const RANKS = [
-    [1, '社工系新生'], [3, '熱血志工'], [6, '實習社工'], [10, '直接服務新星'],
-    [15, '倫理守門人'], [20, '研究方法達人'], [26, '社政法規精算師'],
-    [33, '考場連勝王'], [42, '準社工師'], [50, '傳說社工師 🏆'],
+    [1,'社工系新生'],[3,'熱血志工'],[6,'實習社工'],[10,'直接服務新星'],[15,'倫理守門人'],
+    [20,'研究方法達人'],[26,'社政法規精算師'],[33,'考場連勝王'],[42,'準社工師'],[50,'傳說社工師 🏆'],
   ];
   const FONT_SIZES = [17, 19, 21, 23];
-
   const todayStr = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -942,42 +968,33 @@ kbd {
 
   const defaultState = () => ({
     updatedAt: Date.now(),
-    answered: {},        // id -> { choice, ok, ts }
+    answered: {},
     wrong: [],
     starMcq: [],
     starEssay: [],
     doneEssay: [],
+    fcMastered: [],
+    unlockedCards: [],
+    cheerProgress: 0,
+    totalPomodoros: 0,
+    customPassHash: '',
     xp: 0,
     maxCombo: 0,
     combo: 0,
     streakDays: 1,
     lastStudyDate: todayStr(),
-    daily: { date: todayStr(), solved: 0, wrongFixed: 0, essayDone: 0, maxCombo: 0, claimed: [] },
+    daily: { date: todayStr(), solved: 0, wrongFixed: 0, essayDone: 0, maxCombo: 0, pomodoros: 0, fcDone: 0, claimed: [] },
     mockBest: 0,
     mockCount: 0,
     theme: 'dark',
-    fontIdx: 1,          // default 19px (big & comfortable!)
+    fontIdx: 1,
     sound: true,
   });
 
   const loadState = () => {
     try {
-      let raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw && localStorage.getItem(OLD_V1_KEY)) {
-        // Auto-migrate V1 state if user already practiced!
-        const old = JSON.parse(localStorage.getItem(OLD_V1_KEY));
-        const st = defaultState();
-        st.answered = old.answered || {};
-        st.wrong = old.wrong || [];
-        st.starMcq = old.starMcq || [];
-        st.starEssay = old.starEssay || [];
-        st.doneEssay = old.doneEssay || [];
-        st.xp = Object.values(st.answered).filter(x => x.ok).length * 15 + st.doneEssay.length * 50;
-        return st;
-      }
-      const parsed = raw ? JSON.parse(raw) : {};
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       const st = Object.assign(defaultState(), parsed);
-      // Roll daily quests & streak
       const td = todayStr();
       if (st.lastStudyDate !== td) {
         const diff = Math.round((new Date(td) - new Date(st.lastStudyDate)) / 86400000);
@@ -985,24 +1002,66 @@ kbd {
         st.lastStudyDate = td;
       }
       if (!st.daily || st.daily.date !== td) {
-        st.daily = { date: td, solved: 0, wrongFixed: 0, essayDone: 0, maxCombo: 0, claimed: [] };
+        st.daily = { date: td, solved: 0, wrongFixed: 0, essayDone: 0, maxCombo: 0, pomodoros: 0, fcDone: 0, claimed: [] };
       }
       return st;
-    } catch {
-      return defaultState();
-    }
+    } catch { return defaultState(); }
   };
 
   let STATE = loadState();
-  const loadSyncCfg = () => {
-    try { return JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}'); } catch { return {}; }
-  };
-  let SYNC_CFG = loadSyncCfg();
+  let SYNC_CFG = (() => { try { return JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}'); } catch { return {}; } })();
+  const saveLocal = () => { STATE.updatedAt = Date.now(); localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); };
 
-  const saveLocal = () => {
-    STATE.updatedAt = Date.now();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+  // ================= 🔐 PASSCODE LOCK LOGIC =================
+  const activePassHash = () => STATE.customPassHash || DEFAULT_PASS_HASH;
+  const checkUnlockOnBoot = () => {
+    const saved = localStorage.getItem(UNLOCK_KEY);
+    if (saved && saved === activePassHash()) {
+      document.body.classList.remove('locked');
+      document.getElementById('lockGate').classList.add('hidden');
+    } else {
+      document.body.classList.add('locked');
+      document.getElementById('lockGate').classList.remove('hidden');
+      setTimeout(() => document.getElementById('lockPassInput').focus(), 80);
+    }
   };
+  const tryUnlock = () => {
+    const raw = document.getElementById('lockPassInput').value.trim();
+    const h = sha256(PASS_SALT + raw);
+    if (h === activePassHash() || h === DEFAULT_PASS_HASH) {
+      localStorage.setItem(UNLOCK_KEY, activePassHash());
+      document.body.classList.remove('locked');
+      document.getElementById('lockGate').classList.add('hidden');
+      document.getElementById('lockPassInput').value = '';
+      document.getElementById('lockErrMsg').textContent = '';
+      showToast('🔓 解鎖成功！歡迎回來衝刺社工師！', true);
+    } else {
+      document.getElementById('lockErrMsg').textContent = '❌ 密碼錯誤，請再試一次！';
+      playTone('wrong');
+    }
+  };
+  document.getElementById('lockUnlockBtn').addEventListener('click', tryUnlock);
+  document.getElementById('lockPassInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
+
+  const secModal = document.getElementById('securityModal');
+  document.getElementById('securityBtn').addEventListener('click', () => { document.getElementById('secMsg').textContent = ''; secModal.showModal(); });
+  document.getElementById('closeSecModalBtn').addEventListener('click', () => secModal.close());
+  document.getElementById('lockNowBtn').addEventListener('click', () => {
+    localStorage.removeItem(UNLOCK_KEY);
+    secModal.close();
+    checkUnlockOnBoot();
+  });
+  document.getElementById('saveCustomPassBtn').addEventListener('click', () => {
+    const np = document.getElementById('newPassInput').value.trim();
+    if (np.length < 4) { document.getElementById('secMsg').textContent = '⚠️ 請至少輸入 4 碼以上的新密碼！'; return; }
+    const nh = sha256(PASS_SALT + np);
+    STATE.customPassHash = nh;
+    localStorage.setItem(UNLOCK_KEY, nh);
+    saveAndAutoSync();
+    document.getElementById('newPassInput').value = '';
+    document.getElementById('secMsg').textContent = '✅ 新密碼已套用並將透過 GitHub Gist 同步至已連結的裝置！（若想連未同步的預設出廠密碼也換掉，直接告訴 AI 你要的新密碼即可 5 秒更新全站）';
+    showToast('🔐 專屬密碼已更新！', true);
+  });
 
   // ================= SOUND & CONFETTI FX =================
   let audioCtx = null;
@@ -1011,42 +1070,36 @@ kbd {
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       const now = audioCtx.currentTime;
-      const playNote = (freq, start, dur, wave = 'triangle', gainVal = 0.08) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, now + start);
-        g.gain.setValueAtTime(gainVal, now + start);
-        g.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
-        osc.connect(g); g.connect(audioCtx.destination);
-        osc.start(now + start); osc.stop(now + start + dur);
+      const n = (freq, st, dur, wave = 'triangle', vol = 0.08) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = wave; o.frequency.setValueAtTime(freq, now + st);
+        g.gain.setValueAtTime(vol, now + st); g.gain.exponentialRampToValueAtTime(0.001, now + st + dur);
+        o.connect(g); g.connect(audioCtx.destination); o.start(now + st); o.stop(now + st + dur);
       };
-      if (type === 'ok') { playNote(587.3, 0, 0.12); playNote(880, 0.09, 0.18); }
-      else if (type === 'combo') { playNote(523.3, 0, 0.1); playNote(659.3, 0.08, 0.1); playNote(784, 0.16, 0.12); playNote(1046.5, 0.24, 0.24); }
-      else if (type === 'wrong') { playNote(220, 0, 0.16, 'sawtooth', 0.05); playNote(180, 0.12, 0.2, 'sawtooth', 0.04); }
-      else if (type === 'levelup') { [523,659,784,1046,1318].forEach((f,i) => playNote(f, i*0.08, 0.22)); }
+      if (type === 'ok') { n(587.3, 0, .12); n(880, .09, .18); }
+      else if (type === 'combo') { [523,659,784,1046].forEach((f,i) => n(f, i*.08, .18)); }
+      else if (type === 'cheer') {
+        // Classic baseball stadium CHARGE! organ fanfare!
+        [[392,0,.11],[523,.12,.11],[659,.24,.11],[784,.36,.22],[659,.60,.11],[784,.72,.38]].forEach(([f,s,d]) => n(f, s, d, 'square', 0.055));
+      }
+      else if (type === 'pomo') { [523,659,784,1046,1318,1568].forEach((f,i) => n(f, i*.11, .28)); }
+      else if (type === 'wrong') { n(220, 0, .16, 'sawtooth', .05); n(180, .12, .2, 'sawtooth', .04); }
+      else if (type === 'levelup') { [523,659,784,1046,1318].forEach((f,i) => n(f, i*.08, .22)); }
     } catch {}
   };
 
-  const canvas = document.getElementById('fxCanvas');
-  const ctx = canvas.getContext('2d');
+  const canvas = document.getElementById('fxCanvas'), ctx = canvas.getContext('2d');
   let particles = [];
   const resizeCanvas = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-  const fireConfetti = (count = 55) => {
-    const colors = ['#6366f1','#a855f7','#06b6d4','#34d399','#facc15','#fb7185'];
+  window.addEventListener('resize', resizeCanvas); resizeCanvas();
+  const fireConfetti = (count = 55, palette) => {
+    const colors = palette || ['#6366f1','#a855f7','#06b6d4','#34d399','#facc15','#fb7185'];
     for (let i = 0; i < count; i++) {
       particles.push({
-        x: window.innerWidth * (0.25 + Math.random() * 0.5),
-        y: window.innerHeight * 0.25,
-        vx: (Math.random() - 0.5) * 14,
-        vy: -Math.random() * 11 - 4,
-        size: 6 + Math.random() * 6,
-        color: colors[i % colors.length],
-        rot: Math.random() * 360,
-        vrot: (Math.random() - 0.5) * 14,
-        life: 85 + Math.random() * 35,
+        x: window.innerWidth * (0.2 + Math.random() * 0.6), y: window.innerHeight * 0.22,
+        vx: (Math.random() - .5) * 15, vy: -Math.random() * 12 - 4,
+        size: 6 + Math.random() * 6, color: colors[i % colors.length],
+        rot: Math.random() * 360, vrot: (Math.random() - .5) * 14, life: 90 + Math.random() * 35,
       });
     }
     if (particles.length === count) animateFx();
@@ -1056,13 +1109,9 @@ kbd {
     particles = particles.filter(p => p.life > 0);
     for (const p of particles) {
       p.x += p.vx; p.y += p.vy; p.vy += 0.34; p.rot += p.vrot; p.life--;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot * Math.PI / 180);
-      ctx.globalAlpha = Math.min(1, p.life / 25);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.65);
-      ctx.restore();
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+      ctx.globalAlpha = Math.min(1, p.life / 25); ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.65); ctx.restore();
     }
     if (particles.length) requestAnimationFrame(animateFx);
   };
@@ -1072,38 +1121,151 @@ kbd {
     el.className = 'toast-pill' + (isGold ? ' gold' : '');
     el.textContent = msg;
     document.getElementById('toastStack').appendChild(el);
-    setTimeout(() => el.remove(), 2600);
+    setTimeout(() => el.remove(), 2700);
+  };
+
+  // ================= 🍅 POMODORO FOCUS TIMER =================
+  let pomoTotal = 25 * 60, pomoLeft = 25 * 60, pomoRunning = false, pomoType = 'focus', pomoInterval = null;
+  const BASE_TITLE = document.title;
+  const CIRC = 326.73;
+
+  const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const renderPomo = () => {
+    const ts = fmtTime(pomoLeft);
+    document.getElementById('pomoBigTime').textContent = ts;
+    const btn = document.getElementById('pomoToggleBtn');
+    btn.textContent = `${pomoType === 'focus' ? '🍅' : '☕'} ${ts}`;
+    btn.classList.toggle('pomo-active', pomoRunning && pomoType === 'focus');
+    btn.classList.toggle('pomo-break', pomoRunning && pomoType === 'break');
+    const ratio = 1 - (pomoLeft / Math.max(1, pomoTotal));
+    const ring = document.getElementById('pomoRing');
+    ring.style.strokeDashoffset = (CIRC * (1 - ratio)).toFixed(1);
+    ring.style.stroke = pomoType === 'focus' ? '#fb7185' : '#34d399';
+    document.getElementById('pomoStartPauseBtn').textContent = pomoRunning ? '⏸ 暫停' : (pomoType === 'focus' ? '▶ 開始專注' : '▶ 開始休息');
+    document.getElementById('pomoModeLabel').textContent = pomoType === 'focus' ? '專注模式｜完成一顆番茄即賺 +120 XP！' : '休息模式｜伸展眼睛喝杯水，馬上再戰！';
+    document.getElementById('pomoStatsText').textContent = `今日已完成：${STATE.daily.pomodoros || 0} 顆 🍅｜累積 ${STATE.totalPomodoros || 0} 顆`;
+    document.title = pomoRunning ? `${pomoType === 'focus' ? '🍅' : '☕'} ${ts}｜社工師上榜大冒險` : BASE_TITLE;
+  };
+  const stopPomo = () => { if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; } pomoRunning = false; renderPomo(); };
+  const tickPomo = () => {
+    pomoLeft--;
+    if (pomoLeft <= 0) {
+      stopPomo();
+      playTone('pomo');
+      fireConfetti(90);
+      if (pomoType === 'focus') {
+        STATE.totalPomodoros = (STATE.totalPomodoros || 0) + 1;
+        STATE.daily.pomodoros = (STATE.daily.pomodoros || 0) + 1;
+        awardXp(120, '🍅 完成一顆專注番茄！');
+        saveAndAutoSync();
+        showToast('🍅 專注完成！建議休息 5 分鐘再衝！', true);
+      } else {
+        showToast('☕ 休息結束！火力全開繼續刷題！', true);
+      }
+      pomoLeft = pomoTotal;
+    }
+    renderPomo();
+  };
+  document.getElementById('pomoToggleBtn').addEventListener('click', () => document.getElementById('pomoPanel').classList.toggle('hidden'));
+  document.getElementById('closePomoBtn').addEventListener('click', () => document.getElementById('pomoPanel').classList.add('hidden'));
+  document.getElementById('pomoStartPauseBtn').addEventListener('click', () => {
+    if (pomoRunning) stopPomo();
+    else { pomoRunning = true; pomoInterval = setInterval(tickPomo, 1000); renderPomo(); }
+  });
+  document.getElementById('pomoResetBtn').addEventListener('click', () => { stopPomo(); pomoLeft = pomoTotal; renderPomo(); });
+  document.querySelectorAll('.pomo-chip').forEach(ch => ch.addEventListener('click', () => {
+    document.querySelectorAll('.pomo-chip').forEach(x => x.classList.remove('active'));
+    ch.classList.add('active');
+    stopPomo();
+    pomoType = ch.dataset.ptype;
+    pomoTotal = Number(ch.dataset.pmin) * 60;
+    pomoLeft = pomoTotal;
+    renderPomo();
+  }));
+
+  // ================= ⚾ CPBL CHEERLEADER REWARD SYSTEM (EVERY 5 CORRECT!) =================
+  const cheerModal = document.getElementById('cheerModal');
+  const showCheerCardModal = (card, isNew = false) => {
+    const rarityLabel = card.rarity === 'UR' ? '✨ UR 傳說應援' : card.rarity === 'SSR' ? '🌟 SSR 超稀有' : '⚾ SR 人氣應援';
+    document.getElementById('cheerCardHost').innerHTML = `
+      <div class="holo-card" style="background:${card.bg};">
+        <div class="holo-rarity">${rarityLabel}</div>
+        <div class="holo-team-tag">${esc(card.team)}</div>
+        <img class="holo-art" src="${card.img}" alt="${esc(card.name)}">
+        <div class="holo-info">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:1.35rem;font-weight:900;">${esc(card.name)} <span style="font-size:.82rem;color:${card.color};">${isNew ? '🆕 新解鎖！' : '❤️ 應援再臨'}</span></div>
+            <span class="badge" style="background:rgba(250,204,21,.22);color:#fde047;border-color:#fde047;">+50 XP</span>
+          </div>
+          <div style="font-size:.92rem;font-weight:900;color:${card.color};margin:4px 0 6px;">${esc(card.chant)}</div>
+          <div style="font-size:.9rem;line-height:1.65;color:#f1f5f9;">「${esc(card.msg)}」</div>
+          <div style="display:flex;gap:10px;margin-top:14px;">
+            <button class="btn btn-gold" id="closeCheerBtn" style="flex:1;">🔥 謝謝加油！繼續答題！</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById('closeCheerBtn').addEventListener('click', () => cheerModal.close());
+    cheerModal.showModal();
+  };
+
+  const renderCheerMeter = () => {
+    const prog = STATE.cheerProgress || 0;
+    const left = 5 - prog;
+    document.getElementById('cheerMeterLabel').textContent = `⚾ 再答對 ${left} 題解鎖下一張「中職啦啦隊人氣女孩加油卡」！`;
+    document.getElementById('cheerCountMini').textContent = (STATE.unlockedCards || []).length;
+    document.getElementById('cheerDots').innerHTML = [1,2,3,4,5].map(i => `<div class="b-dot ${i <= prog ? 'lit' : ''}">⚾</div>`).join('');
+  };
+
+  const recordCorrectForCheer = () => {
+    STATE.cheerProgress = (STATE.cheerProgress || 0) + 1;
+    if (STATE.cheerProgress >= 5) {
+      STATE.cheerProgress = 0;
+      const unlocked = new Set(STATE.unlockedCards || []);
+      let pool = DATA.cheerCards.filter(c => !unlocked.has(c.id));
+      // Guarantee UR on 5+ streak if uncollected UR exists!
+      if (STATE.combo >= 5) {
+        const urPool = pool.filter(c => c.rarity === 'UR');
+        if (urPool.length) pool = urPool;
+      }
+      if (!pool.length) pool = DATA.cheerCards;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const isNew = !unlocked.has(picked.id);
+      if (isNew) {
+        STATE.unlockedCards = [...unlocked, picked.id];
+      }
+      awardXp(50, `⚾ 獲得 ${picked.name} 應援加油卡！`);
+      playTone('cheer');
+      fireConfetti(110, [picked.color, '#ffffff', '#facc15', '#38bdf8']);
+      setTimeout(() => showCheerCardModal(picked, isNew), 220);
+    }
+    renderCheerMeter();
   };
 
   // ================= LEVEL, XP & DAILY QUESTS =================
   const getLevelInfo = (xp) => {
     const lv = Math.min(50, Math.floor(Math.sqrt(xp / 45)) + 1);
-    const curBase = 45 * (lv - 1) * (lv - 1);
-    const nextBase = 45 * lv * lv;
+    const curBase = 45 * (lv - 1) * (lv - 1), nextBase = 45 * lv * lv;
     const pct = lv >= 50 ? 100 : Math.min(100, Math.round((xp - curBase) / Math.max(1, nextBase - curBase) * 100));
     let title = RANKS[0][1];
     for (const [req, t] of RANKS) if (lv >= req) title = t;
     return { lv, title, pct, nextNeed: Math.max(0, nextBase - xp) };
   };
-
   const awardXp = (amount, reason) => {
     const before = getLevelInfo(STATE.xp).lv;
     STATE.xp += amount;
     const after = getLevelInfo(STATE.xp);
     showToast(`+${amount} XP｜${reason}`);
     if (after.lv > before) {
-      playTone('levelup');
-      fireConfetti(90);
-      setTimeout(() => showToast(`🎉 LEVEL UP！晉升 Lv.${after.lv} ${after.title}`, true), 350);
+      playTone('levelup'); fireConfetti(90);
+      setTimeout(() => showToast(`🎉 LEVEL UP！晉升 Lv.${after.lv} ${after.title}`, true), 360);
     }
     updateHud();
   };
-
   const checkDailyQuests = () => {
     const quests = [
       { id: 'q_solve15', title: '今日刷題 15 題', cur: STATE.daily.solved, target: 15, reward: 100 },
-      { id: 'q_combo5', title: '達成 5 連擊 Combo', cur: STATE.daily.maxCombo, target: 5, reward: 80 },
-      { id: 'q_fix', title: '精熟 1 申論或消滅 3 錯題', cur: STATE.daily.essayDone * 3 + STATE.daily.wrongFixed, target: 3, reward: 100 },
+      { id: 'q_fc10', title: '熟記 5 張必考閃卡', cur: STATE.daily.fcDone || 0, target: 5, reward: 80 },
+      { id: 'q_pomo1', title: '完成 1 顆專注番茄或 5 連擊', cur: (STATE.daily.pomodoros || 0) * 5 + (STATE.daily.maxCombo >= 5 ? 5 : STATE.daily.maxCombo), target: 5, reward: 100 },
     ];
     for (const q of quests) {
       if (q.cur >= q.target && !STATE.daily.claimed.includes(q.id)) {
@@ -1113,94 +1275,63 @@ kbd {
       }
     }
     document.getElementById('questGrid').innerHTML = quests.map(q => {
-      const done = q.cur >= q.target;
-      const pct = Math.min(100, Math.round(q.cur / q.target * 100));
-      return `<div class="quest-card ${done ? 'done' : ''}">
-        <div class="quest-top">
-          <span>${done ? '✅' : '🎯'} ${q.title}</span>
-          <span>${Math.min(q.cur, q.target)} / ${q.target} (+${q.reward}XP)</span>
-        </div>
-        <div class="quest-bar"><div class="quest-fill" style="width:${pct}%"></div></div>
-      </div>`;
+      const done = q.cur >= q.target, pct = Math.min(100, Math.round(q.cur / q.target * 100));
+      return `<div class="quest-card ${done ? 'done' : ''}"><div class="quest-top"><span>${done ? '✅' : '🎯'} ${q.title}</span><span>${Math.min(q.cur, q.target)}/${q.target} (+${q.reward}XP)</span></div><div class="quest-bar"><div class="quest-fill" style="width:${pct}%"></div></div></div>`;
     }).join('');
   };
-
   const updateHud = () => {
     const info = getLevelInfo(STATE.xp);
     document.getElementById('hudRank').textContent = `Lv.${info.lv} ${info.title}`;
     document.getElementById('hudXpFill').style.width = `${info.pct}%`;
     document.getElementById('hudXpText').textContent = `${STATE.xp.toLocaleString()} XP`;
     document.getElementById('hudStreak').textContent = `🔥 連續 ${STATE.streakDays} 天`;
-    const comboEl = document.getElementById('hudCombo');
-    if (STATE.combo >= 2) {
-      comboEl.classList.remove('hidden');
-      comboEl.textContent = `⚡ ${STATE.combo} COMBO`;
-    } else {
-      comboEl.classList.add('hidden');
-    }
+    const cEl = document.getElementById('hudCombo');
+    if (STATE.combo >= 2) { cEl.classList.remove('hidden'); cEl.textContent = `⚡ ${STATE.combo} COMBO`; }
+    else cEl.classList.add('hidden');
     checkDailyQuests();
+    renderCheerMeter();
+    renderPomo();
   };
 
-  // ================= APPEARANCE CONTROLS =================
+  // ================= APPEARANCE =================
   const applyPrefs = () => {
     document.documentElement.setAttribute('data-theme', STATE.theme);
-    document.getElementById('themeBtn').textContent = STATE.theme === 'dark' ? '☀️ 護眼淺色' : '🌙 極光深色';
-    const px = FONT_SIZES[STATE.fontIdx] || 19;
-    document.documentElement.style.setProperty('--font-base', px + 'px');
-    document.getElementById('soundBtn').textContent = STATE.sound ? '🔊 音效開' : '🔇 靜音';
+    document.getElementById('themeBtn').textContent = STATE.theme === 'dark' ? '☀️' : '🌙';
+    document.documentElement.style.setProperty('--font-base', (FONT_SIZES[STATE.fontIdx] || 19) + 'px');
+    document.getElementById('soundBtn').textContent = STATE.sound ? '🔊' : '🔇';
   };
   applyPrefs();
+  document.getElementById('themeBtn').addEventListener('click', () => { STATE.theme = STATE.theme === 'dark' ? 'light' : 'dark'; applyPrefs(); saveAndAutoSync(); });
+  document.getElementById('fontUpBtn').addEventListener('click', () => { if (STATE.fontIdx < FONT_SIZES.length - 1) { STATE.fontIdx++; applyPrefs(); saveAndAutoSync(); showToast(`字體已放大至 ${FONT_SIZES[STATE.fontIdx]}px`); } });
+  document.getElementById('fontDownBtn').addEventListener('click', () => { if (STATE.fontIdx > 0) { STATE.fontIdx--; applyPrefs(); saveAndAutoSync(); showToast(`字體已調整為 ${FONT_SIZES[STATE.fontIdx]}px`); } });
+  document.getElementById('soundBtn').addEventListener('click', () => { STATE.sound = !STATE.sound; applyPrefs(); saveAndAutoSync(); });
 
-  document.getElementById('themeBtn').addEventListener('click', () => {
-    STATE.theme = STATE.theme === 'dark' ? 'light' : 'dark';
-    applyPrefs(); saveAndAutoSync();
-  });
-  document.getElementById('fontUpBtn').addEventListener('click', () => {
-    if (STATE.fontIdx < FONT_SIZES.length - 1) { STATE.fontIdx++; applyPrefs(); saveAndAutoSync(); showToast(`字體已放大至 ${FONT_SIZES[STATE.fontIdx]}px`); }
-  });
-  document.getElementById('fontDownBtn').addEventListener('click', () => {
-    if (STATE.fontIdx > 0) { STATE.fontIdx--; applyPrefs(); saveAndAutoSync(); showToast(`字體已調整為 ${FONT_SIZES[STATE.fontIdx]}px`); }
-  });
-  document.getElementById('soundBtn').addEventListener('click', () => {
-    STATE.sound = !STATE.sound; applyPrefs(); saveAndAutoSync();
-  });
-
-  // ================= GITHUB GIST CLOUD SYNC =================
+  // ================= ☁️ GITHUB GIST CLOUD SYNC =================
   let syncTimer = null;
-  const saveAndAutoSync = () => {
-    saveLocal();
-    if (SYNC_CFG.token) {
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => syncWithGitHub('auto'), 2800);
-    }
-  };
-
+  const saveAndAutoSync = () => { saveLocal(); if (SYNC_CFG.token) { clearTimeout(syncTimer); syncTimer = setTimeout(() => syncWithGitHub('auto'), 2800); } };
   const setSyncBtnState = (mode, label) => {
-    const btn = document.getElementById('syncBtn');
-    btn.classList.remove('sync-ok', 'sync-ing');
-    if (mode === 'ok') btn.classList.add('sync-ok');
-    if (mode === 'ing') btn.classList.add('sync-ing');
-    btn.textContent = label;
+    const b = document.getElementById('syncBtn');
+    b.classList.remove('sync-ok');
+    if (mode === 'ok') b.classList.add('sync-ok');
+    b.textContent = label;
   };
-
   const mergeStates = (local, remote) => {
     if (!remote || typeof remote !== 'object') return local;
     const merged = Object.assign(defaultState(), local);
-    // Merge answered: keep latest ts per question
     const ans = Object.assign({}, remote.answered || {});
-    for (const [k, v] of Object.entries(local.answered || {})) {
-      if (!ans[k] || (v.ts || 0) >= (ans[k].ts || 0)) ans[k] = v;
-    }
+    for (const [k, v] of Object.entries(local.answered || {})) if (!ans[k] || (v.ts || 0) >= (ans[k].ts || 0)) ans[k] = v;
     merged.answered = ans;
-    // Wrong set: derived accurately from merged answered + union of explicit wrong not yet fixed
-    const wrongSet = new Set([...(remote.wrong || []), ...(local.wrong || [])]);
-    for (const [k, v] of Object.entries(ans)) {
-      if (v.ok) wrongSet.delete(k); else wrongSet.add(k);
-    }
-    merged.wrong = [...wrongSet];
+    const wSet = new Set([...(remote.wrong || []), ...(local.wrong || [])]);
+    for (const [k, v] of Object.entries(ans)) v.ok ? wSet.delete(k) : wSet.add(k);
+    merged.wrong = [...wSet];
     merged.starMcq = [...new Set([...(remote.starMcq || []), ...(local.starMcq || [])])];
     merged.starEssay = [...new Set([...(remote.starEssay || []), ...(local.starEssay || [])])];
     merged.doneEssay = [...new Set([...(remote.doneEssay || []), ...(local.doneEssay || [])])];
+    merged.fcMastered = [...new Set([...(remote.fcMastered || []), ...(local.fcMastered || [])])];
+    merged.unlockedCards = [...new Set([...(remote.unlockedCards || []), ...(local.unlockedCards || [])])];
+    merged.totalPomodoros = Math.max(local.totalPomodoros || 0, remote.totalPomodoros || 0);
+    merged.cheerProgress = Math.max(local.cheerProgress || 0, remote.cheerProgress || 0) % 5;
+    if (remote.customPassHash && (remote.updatedAt || 0) > (local.updatedAt || 0)) merged.customPassHash = remote.customPassHash;
     merged.xp = Math.max(local.xp || 0, remote.xp || 0);
     merged.maxCombo = Math.max(local.maxCombo || 0, remote.maxCombo || 0);
     merged.streakDays = Math.max(local.streakDays || 1, remote.streakDays || 1);
@@ -1213,120 +1344,71 @@ kbd {
         wrongFixed: Math.max(local.daily.wrongFixed || 0, remote.daily.wrongFixed || 0),
         essayDone: Math.max(local.daily.essayDone || 0, remote.daily.essayDone || 0),
         maxCombo: Math.max(local.daily.maxCombo || 0, remote.daily.maxCombo || 0),
+        pomodoros: Math.max(local.daily.pomodoros || 0, remote.daily.pomodoros || 0),
+        fcDone: Math.max(local.daily.fcDone || 0, remote.daily.fcDone || 0),
         claimed: [...new Set([...(local.daily.claimed || []), ...(remote.daily.claimed || [])])],
       };
     }
     merged.updatedAt = Date.now();
     return merged;
   };
-
   const ghFetch = async (url, token, opts = {}) => {
-    const res = await fetch(url, Object.assign({
-      headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    }, opts));
-    if (!res.ok) {
-      const txt = await res.text().catch(() => '');
-      throw new Error(`GitHub API ${res.status}: ${txt.slice(0, 120)}`);
-    }
+    const res = await fetch(url, Object.assign({ headers: { 'Accept': 'application/vnd.github+json', 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } }, opts));
+    if (!res.ok) throw new Error(`GitHub API ${res.status}`);
     return res.json();
   };
-
   const findOrCreateGist = async (token) => {
     if (SYNC_CFG.gistId) {
-      try {
-        const g = await ghFetch(`https://api.github.com/gists/${SYNC_CFG.gistId}`, token);
-        if (g && g.files && g.files[GIST_FILENAME]) return g;
-      } catch {}
+      try { const g = await ghFetch(`https://api.github.com/gists/${SYNC_CFG.gistId}`, token); if (g?.files?.[GIST_FILENAME]) return g; } catch {}
     }
-    // Search user's gists
     const list = await ghFetch('https://api.github.com/gists?per_page=100', token);
     const found = list.find(g => g.files && g.files[GIST_FILENAME]);
     if (found) {
-      SYNC_CFG.gistId = found.id;
-      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
+      SYNC_CFG.gistId = found.id; localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
       return await ghFetch(`https://api.github.com/gists/${found.id}`, token);
     }
-    // Create new secret gist
     const created = await ghFetch('https://api.github.com/gists', token, {
-      method: 'POST',
-      body: JSON.stringify({
-        description: GIST_DESC,
-        public: false,
-        files: { [GIST_FILENAME]: { content: JSON.stringify(STATE, null, 2) } },
-      }),
+      method: 'POST', body: JSON.stringify({ description: GIST_DESC, public: false, files: { [GIST_FILENAME]: { content: JSON.stringify(STATE, null, 2) } } }),
     });
-    SYNC_CFG.gistId = created.id;
-    localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
+    SYNC_CFG.gistId = created.id; localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
     return created;
   };
-
   const syncWithGitHub = async (mode = 'both') => {
-    const token = SYNC_CFG.token;
-    const msgEl = document.getElementById('syncStatusMsg');
-    if (!token) {
-      if (mode !== 'auto') msgEl.textContent = '⚠️ 請先貼上你的 GitHub Token！';
-      return;
-    }
-    setSyncBtnState('ing', '☁️ 同步中...');
-    if (msgEl) msgEl.textContent = '⏳ 正在連線 GitHub 雲端同步...';
+    const token = SYNC_CFG.token, msgEl = document.getElementById('syncStatusMsg');
+    if (!token) { if (mode !== 'auto') msgEl.textContent = '⚠️ 請先貼上 Token！'; return; }
+    setSyncBtnState('', '☁️...');
     try {
       if (!SYNC_CFG.username) {
-        const user = await ghFetch('https://api.github.com/user', token);
-        SYNC_CFG.username = user.login;
-        SYNC_CFG.avatar = user.avatar_url;
-        localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
+        const u = await ghFetch('https://api.github.com/user', token);
+        SYNC_CFG.username = u.login; SYNC_CFG.avatar = u.avatar_url; localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
       }
       const gist = await findOrCreateGist(token);
-      const rawContent = gist.files?.[GIST_FILENAME]?.content;
-      if (mode !== 'push' && rawContent) {
-        try {
-          const remoteState = JSON.parse(rawContent);
-          STATE = mergeStates(STATE, remoteState);
-          saveLocal();
-        } catch {}
-      }
+      const raw = gist.files?.[GIST_FILENAME]?.content;
+      if (mode !== 'push' && raw) { try { STATE = mergeStates(STATE, JSON.parse(raw)); saveLocal(); } catch {} }
       if (mode !== 'pull') {
         await ghFetch(`https://api.github.com/gists/${SYNC_CFG.gistId}`, token, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            files: { [GIST_FILENAME]: { content: JSON.stringify(STATE, null, 2) } },
-          }),
+          method: 'PATCH', body: JSON.stringify({ files: { [GIST_FILENAME]: { content: JSON.stringify(STATE, null, 2) } } }),
         });
       }
       SYNC_CFG.lastSync = new Date().toLocaleTimeString('zh-TW', { hour12: false });
       localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
       setSyncBtnState('ok', `☁️ @${SYNC_CFG.username}`);
-      updateSyncModalUI();
-      updateHud();
-      if (msgEl) msgEl.textContent = `✅ 雲端同步成功！（${SYNC_CFG.lastSync}，已同步 ${Object.keys(STATE.answered).length} 題刷題紀錄）`;
+      updateSyncModalUI(); updateHud();
+      if (msgEl) msgEl.textContent = `✅ 雲端同步完成（${SYNC_CFG.lastSync}｜已同步 ${Object.keys(STATE.answered).length} 題紀錄、${STATE.unlockedCards.length} 張加油卡）`;
       if (mode !== 'auto') showToast(`☁️ GitHub 同步完成 (@${SYNC_CFG.username})`);
     } catch (err) {
-      setSyncBtnState('', '☁️ 同步失敗');
-      if (msgEl) msgEl.textContent = `❌ 同步失敗：${err.message}（請確認 Token 有勾選 gist 權限）`;
+      setSyncBtnState('', '☁️ 失敗');
+      if (msgEl) msgEl.textContent = `❌ 同步失敗：${err.message}`;
     }
   };
-
   const updateSyncModalUI = () => {
-    const banner = document.getElementById('syncAccountBanner');
+    const b = document.getElementById('syncAccountBanner');
     if (SYNC_CFG.token && SYNC_CFG.username) {
-      banner.classList.remove('hidden');
-      banner.innerHTML = `<div style="display:flex;align-items:center;gap:12px;">
-        ${SYNC_CFG.avatar ? `<img src="${SYNC_CFG.avatar}" alt="" style="width:42px;height:42px;border-radius:50%;">` : ''}
-        <div>
-          <div style="font-weight:900;">✅ 已連結 GitHub 帳號：@${SYNC_CFG.username}</div>
-          <div style="font-size:.8rem;color:var(--text-muted);">最近同步：${SYNC_CFG.lastSync || '尚未同步'} ｜ 私有 Gist ID：<code>${(SYNC_CFG.gistId || '').slice(0,10)}...</code></div>
-        </div>
-      </div>`;
+      b.classList.remove('hidden');
+      b.innerHTML = `<div style="display:flex;align-items:center;gap:12px;">${SYNC_CFG.avatar ? `<img src="${SYNC_CFG.avatar}" style="width:40px;height:40px;border-radius:50%;">` : ''}<div><div style="font-weight:900;">✅ 已連結 @${SYNC_CFG.username}</div><div style="font-size:.78rem;color:var(--text-muted);">最近同步：${SYNC_CFG.lastSync || '尚未'}</div></div></div>`;
       document.getElementById('ghTokenInput').value = SYNC_CFG.token;
-    } else {
-      banner.classList.add('hidden');
-    }
+    } else b.classList.add('hidden');
   };
-
   const syncModal = document.getElementById('syncModal');
   const openSyncModal = () => { updateSyncModalUI(); syncModal.showModal(); };
   document.getElementById('syncBtn').addEventListener('click', openSyncModal);
@@ -1334,175 +1416,123 @@ kbd {
   document.getElementById('closeSyncModalBtn').addEventListener('click', () => syncModal.close());
   document.getElementById('ghConnectSyncBtn').addEventListener('click', () => {
     const tk = document.getElementById('ghTokenInput').value.trim();
-    if (!tk) { document.getElementById('syncStatusMsg').textContent = '⚠️ 請先貼上 Token！'; return; }
-    SYNC_CFG = { token: tk };
-    localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
+    if (!tk) return;
+    SYNC_CFG = { token: tk }; localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(SYNC_CFG));
     syncWithGitHub('both');
   });
   document.getElementById('ghForcePullBtn').addEventListener('click', () => syncWithGitHub('pull'));
   document.getElementById('ghForcePushBtn').addEventListener('click', () => syncWithGitHub('push'));
   document.getElementById('ghDisconnectBtn').addEventListener('click', () => {
-    localStorage.removeItem(SYNC_CFG_KEY);
-    SYNC_CFG = {};
-    document.getElementById('ghTokenInput').value = '';
-    setSyncBtnState('', '☁️ GitHub 同步');
-    updateSyncModalUI();
-    document.getElementById('syncStatusMsg').textContent = '已解除本裝置 GitHub 同步（本機紀錄仍保留）。';
+    localStorage.removeItem(SYNC_CFG_KEY); SYNC_CFG = {}; document.getElementById('ghTokenInput').value = '';
+    setSyncBtnState('', '☁️ 同步'); updateSyncModalUI();
   });
+  if (SYNC_CFG.token) { setSyncBtnState('ok', SYNC_CFG.username ? `☁️ @${SYNC_CFG.username}` : '☁️...'); syncWithGitHub('auto'); }
 
-  if (SYNC_CFG.token) {
-    setSyncBtnState('ok', SYNC_CFG.username ? `☁️ @${SYNC_CFG.username}` : '☁️ 同步中...');
-    syncWithGitHub('auto');
-  }
-
-  // ================= HELPERS =================
+  // ================= SHARED UTILS =================
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const isChoiceCorrect = (ansStr, letter) => ansStr === '一律給分' || ansStr.split('/').includes(letter);
-
+  const isChoiceCorrect = (a, L) => a === '一律給分' || a.split('/').includes(L);
   const renderMd = (md) => {
     const lines = String(md || '').split('\n');
-    let out = [], inUl = false, inTable = false, tableRows = [];
-    const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
-    const flushUl = () => { if (inUl) { out.push('</ul>'); inUl = false; } };
-    const flushTable = () => {
-      if (!inTable) return;
-      inTable = false;
-      if (tableRows.length >= 2) {
-        const head = tableRows[0].split('|').slice(1, -1).map(c => `<th>${inline(c.trim())}</th>`).join('');
-        const body = tableRows.slice(2).map(r => '<tr>' + r.split('|').slice(1, -1).map(c => `<td>${inline(c.trim())}</td>`).join('') + '</tr>').join('');
-        out.push(`<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`);
+    let out = [], inUl = false, inTable = false, rows = [];
+    const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    const fUl = () => { if (inUl) { out.push('</ul>'); inUl = false; } };
+    const fTb = () => {
+      if (!inTable) return; inTable = false;
+      if (rows.length >= 2) {
+        const h = rows[0].split('|').slice(1,-1).map(c => `<th>${inl(c.trim())}</th>`).join('');
+        const b = rows.slice(2).map(r => '<tr>' + r.split('|').slice(1,-1).map(c => `<td>${inl(c.trim())}</td>`).join('') + '</tr>').join('');
+        out.push(`<div class="table-wrap"><table><thead><tr>${h}</tr></thead><tbody>${b}</tbody></table></div>`);
       }
-      tableRows = [];
+      rows = [];
     };
     for (const raw of lines) {
       const l = raw.trim();
-      if (l.startsWith('|') && l.endsWith('|')) { flushUl(); inTable = true; tableRows.push(l); continue; } else flushTable();
-      if (!l) { flushUl(); continue; }
-      if (l.startsWith('#### ')) { flushUl(); out.push(`<h4>${inline(l.slice(5))}</h4>`); }
-      else if (l.startsWith('### ')) { flushUl(); out.push(`<h3>${inline(l.slice(4))}</h3>`); }
-      else if (l.startsWith('## ')) { flushUl(); out.push(`<h2>${inline(l.slice(3))}</h2>`); }
-      else if (l.startsWith('# ')) { flushUl(); out.push(`<h1>${inline(l.slice(2))}</h1>`); }
-      else if (l.startsWith('> ')) { flushUl(); out.push(`<blockquote>${inline(l.slice(2))}</blockquote>`); }
-      else if (/^[-*]\s+/.test(l)) { if (!inUl) { out.push('<ul>'); inUl = true; } out.push(`<li>${inline(l.replace(/^[-*]\s+/, ''))}</li>`); }
-      else if (/^\d+\.\s+/.test(l)) { if (!inUl) { out.push('<ul>'); inUl = true; } out.push(`<li>${inline(l)}</li>`); }
-      else { flushUl(); out.push(`<p>${inline(l)}</p>`); }
+      if (l.startsWith('|') && l.endsWith('|')) { fUl(); inTable = true; rows.push(l); continue; } else fTb();
+      if (!l) { fUl(); continue; }
+      if (l.startsWith('#### ')) { fUl(); out.push(`<h4>${inl(l.slice(5))}</h4>`); }
+      else if (l.startsWith('### ')) { fUl(); out.push(`<h3>${inl(l.slice(4))}</h3>`); }
+      else if (l.startsWith('## ')) { fUl(); out.push(`<h2>${inl(l.slice(3))}</h2>`); }
+      else if (l.startsWith('# ')) { fUl(); out.push(`<h1>${inl(l.slice(2))}</h1>`); }
+      else if (l.startsWith('> ')) { fUl(); out.push(`<blockquote>${inl(l.slice(2))}</blockquote>`); }
+      else if (/^[-*]\s+/.test(l)) { if (!inUl) { out.push('<ul>'); inUl = true; } out.push(`<li>${inl(l.replace(/^[-*]\s+/,''))}</li>`); }
+      else if (/^\d+\.\s+/.test(l)) { if (!inUl) { out.push('<ul>'); inUl = true; } out.push(`<li>${inl(l)}</li>`); }
+      else { fUl(); out.push(`<p>${inl(l)}</p>`); }
     }
-    flushUl(); flushTable();
-    return out.join('');
+    fUl(); fTb(); return out.join('');
   };
 
-  // Populate selects
-  const yearsAll = [...new Set(DATA.sessions.map(s => s.year))].sort((a, b) => b - a);
-  ['aSubSel', 'eSubFilter', 'mSubFilter'].forEach(id => {
+  const yearsAll = [...new Set(DATA.sessions.map(s => s.year))].sort((a,b) => b - a);
+  ['aSubSel','fcSubSel','eSubFilter','mSubFilter'].forEach(id => {
     const el = document.getElementById(id);
-    DATA.subjects.forEach(s => el.insertAdjacentHTML('beforeend', `<option value="${esc(s)}">${DATA.subjectIcons[s] || ''} ${esc(s)}</option>`));
+    DATA.subjects.forEach(s => el.insertAdjacentHTML('beforeend', `<option value="${esc(s)}">${DATA.subjectIcons[s]} ${esc(s)}</option>`));
   });
-  ['aYearSel', 'eYearFilter', 'mYearFilter'].forEach(id => {
+  ['aYearSel','eYearFilter','mYearFilter'].forEach(id => {
     const el = document.getElementById(id);
     yearsAll.forEach(y => el.insertAdjacentHTML('beforeend', `<option value="${y}">${y} 年</option>`));
   });
   const updateTopics = (subId, topId, items) => {
-    const sub = document.getElementById(subId).value;
-    const el = document.getElementById(topId);
-    const prev = el.value;
-    const topics = [...new Set(items.filter(x => sub === 'ALL' || x.sub === sub).map(x => x.t))];
-    el.innerHTML = '<option value="ALL">全部主題章節</option>' + topics.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
-    if (topics.includes(prev)) el.value = prev;
+    const sub = document.getElementById(subId).value, el = document.getElementById(topId), prev = el.value;
+    const tops = [...new Set(items.filter(x => sub === 'ALL' || x.sub === sub).map(x => x.t))];
+    el.innerHTML = '<option value="ALL">全部主題章節</option>' + tops.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+    if (tops.includes(prev)) el.value = prev;
   };
-  updateTopics('aSubSel', 'aTopicSel', DATA.mcqs);
-  updateTopics('eSubFilter', 'eTopicFilter', DATA.essays);
-  updateTopics('mSubFilter', 'mTopicFilter', DATA.mcqs);
+  updateTopics('aSubSel','aTopicSel',DATA.mcqs); updateTopics('eSubFilter','eTopicFilter',DATA.essays); updateTopics('mSubFilter','mTopicFilter',DATA.mcqs);
 
-  // Tab switcher
   let currentView = 'arena';
   const switchView = (name) => {
     currentView = name;
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+    if (name === 'flashcards') buildFcDeck();
     if (name === 'profile') renderProfile();
     if (name === 'mcqs') renderMcqs();
     if (name === 'essays') renderEssays();
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+  document.getElementById('openGalleryShortcutBtn').addEventListener('click', () => switchView('profile'));
 
-  // ================= VIEW 1: GAMIFIED ARENA =================
-  let arenaMode = 'drill';
-  let arenaQueue = [], arenaIdx = 0, arenaAnswers = {}, arenaDone = false;
-  let mockTimer = null, mockSecondsLeft = 0;
-
+  // ================= VIEW 1: ARENA =================
+  let arenaMode = 'drill', arenaQueue = [], arenaIdx = 0, arenaAnswers = {}, arenaDone = false, mockTimer = null, mockSecondsLeft = 0;
   const stopMockTimer = () => { if (mockTimer) { clearInterval(mockTimer); mockTimer = null; } };
 
   const startArenaSession = (mode = arenaMode) => {
-    stopMockTimer();
-    arenaMode = mode;
+    stopMockTimer(); arenaMode = mode;
     document.querySelectorAll('.mode-card').forEach(c => c.classList.toggle('active', c.dataset.arenaMode === mode));
-    const sub = document.getElementById('aSubSel').value;
-    const yr = document.getElementById('aYearSel').value;
-    const top = document.getElementById('aTopicSel').value;
-    const poolType = document.getElementById('aPoolSel').value;
-
-    let pool = DATA.mcqs.filter(m => {
-      if (sub !== 'ALL' && m.sub !== sub) return false;
-      if (yr !== 'ALL' && String(m.y) !== yr) return false;
-      if (top !== 'ALL' && m.t !== top) return false;
-      return true;
-    });
-
+    const sub = document.getElementById('aSubSel').value, yr = document.getElementById('aYearSel').value, top = document.getElementById('aTopicSel').value, pt = document.getElementById('aPoolSel').value;
+    let pool = DATA.mcqs.filter(m => (sub==='ALL'||m.sub===sub) && (yr==='ALL'||String(m.y)===yr) && (top==='ALL'||m.t===top));
     let count = 15;
     if (mode === 'wrong') {
-      const wrongSet = new Set(STATE.wrong);
-      pool = DATA.mcqs.filter(m => wrongSet.has(m.id) && (sub === 'ALL' || m.sub === sub));
+      const ws = new Set(STATE.wrong);
+      pool = DATA.mcqs.filter(m => ws.has(m.id) && (sub==='ALL'||m.sub===sub));
       count = Math.min(20, pool.length);
-      if (pool.length === 0) {
-        document.getElementById('arenaStage').innerHTML = `<div class="arena-shell" style="text-align:center;padding:42px 20px;">
-          <div style="font-size:2.8rem;">🎉</div>
-          <h2>太神啦！目前沒有待消滅的錯題！</h2>
-          <p style="color:var(--text-muted);">先去「自由分科闖關」或「115 新制模擬考」挑戰一下吧！</p>
-          <button class="btn btn-primary btn-lg" id="backToDrillBtn">⚡ 開始自由闖關</button>
-        </div>`;
-        document.getElementById('backToDrillBtn').addEventListener('click', () => startArenaSession('drill'));
+      if (!pool.length) {
+        document.getElementById('arenaStage').innerHTML = `<div class="arena-shell" style="text-align:center;padding:42px 20px;"><div style="font-size:2.8rem;">🎉</div><h2>太強啦！目前沒有待消滅的錯題！</h2><button class="btn btn-primary btn-lg" id="backDrillBtn">⚡ 開始自由闖關</button></div>`;
+        document.getElementById('backDrillBtn').addEventListener('click', () => startArenaSession('drill'));
         return;
       }
-    } else if (mode === 'law') {
-      pool = pool.filter(m => m.c || m.lu || (m.la && m.la.length));
-      count = 15;
-    } else if (mode === 'mock') {
-      count = 40;
-      mockSecondsLeft = 40 * 60; // 40 minutes for 40 MCQs
-    } else {
-      if (poolType === 'EXPLAINED') pool = pool.filter(m => m.ex);
-      else if (poolType === 'UNSEEN') {
-        const unseen = pool.filter(m => !STATE.answered[m.id]);
-        if (unseen.length >= 10) pool = unseen;
-      }
+    } else if (mode === 'law') { pool = pool.filter(m => m.c || m.lu || (m.la && m.la.length)); }
+    else if (mode === 'mock') { count = 40; mockSecondsLeft = 40 * 60; }
+    else {
+      if (pt === 'EXPLAINED') pool = pool.filter(m => m.ex);
+      else if (pt === 'UNSEEN') { const u = pool.filter(m => !STATE.answered[m.id]); if (u.length >= 10) pool = u; }
     }
-
-    if (pool.length === 0) {
-      document.getElementById('arenaStage').innerHTML = `<div class="arena-shell">目前篩選條件下沒有題目，請放寬條件再試！</div>`;
-      return;
-    }
-
-    arenaQueue = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(count, pool.length));
-    arenaIdx = 0;
-    arenaAnswers = {};
-    arenaDone = false;
-
+    if (!pool.length) { document.getElementById('arenaStage').innerHTML = '<div class="arena-shell">查無符合條件的題目，請調整篩選！</div>'; return; }
+    arenaQueue = [...pool].sort(() => Math.random() - .5).slice(0, Math.min(count, pool.length));
+    arenaIdx = 0; arenaAnswers = {}; arenaDone = false;
     if (mode === 'mock') {
       mockTimer = setInterval(() => {
         mockSecondsLeft--;
-        const tEl = document.getElementById('mockTimerDisplay');
-        if (tEl) tEl.textContent = `⏱️ ${String(Math.floor(mockSecondsLeft/60)).padStart(2,'0')}:${String(mockSecondsLeft%60).padStart(2,'0')}`;
-        if (mockSecondsLeft <= 0) { finishArena(); }
+        const t = document.getElementById('mockTimerDisplay');
+        if (t) t.textContent = `⏱️ ${fmtTime(Math.max(0, mockSecondsLeft))}`;
+        if (mockSecondsLeft <= 0) finishArena();
       }, 1000);
     }
     renderArena();
   };
 
   const finishArena = () => {
-    stopMockTimer();
-    arenaDone = true;
-    const total = arenaQueue.length;
+    stopMockTimer(); arenaDone = true;
     let okCnt = 0;
     arenaQueue.forEach(m => {
       const ch = arenaAnswers[m.id];
@@ -1512,42 +1542,31 @@ kbd {
         if (arenaMode === 'mock') {
           STATE.answered[m.id] = { choice: ch, ok, ts: Date.now() };
           if (!ok && !STATE.wrong.includes(m.id)) STATE.wrong.push(m.id);
-          if (ok) STATE.wrong = STATE.wrong.filter(id => id !== m.id);
+          if (ok) { STATE.wrong = STATE.wrong.filter(id => id !== m.id); recordCorrectForCheer(); }
           STATE.daily.solved++;
         }
       }
     });
-    const pct = Math.round(okCnt / total * 100);
     if (arenaMode === 'mock') {
       const score = Number((okCnt * 1.5).toFixed(1));
-      STATE.mockCount++;
-      if (score > STATE.mockBest) STATE.mockBest = score;
+      STATE.mockCount++; if (score > STATE.mockBest) STATE.mockBest = score;
       awardXp(score >= 45 ? 220 : 120, `完成模擬考（${score}/60分）`);
       fireConfetti(score >= 45 ? 110 : 50);
       saveAndAutoSync();
-    } else if (okCnt >= Math.ceil(total * 0.7)) {
-      fireConfetti(80);
-      playTone('combo');
-    }
+    } else if (okCnt >= Math.ceil(arenaQueue.length * .7)) { fireConfetti(80); playTone('combo'); }
     renderArena();
   };
 
   const answerArenaItem = (letter) => {
     if (arenaDone) return;
     const m = arenaQueue[arenaIdx];
-    if (arenaMode !== 'mock' && arenaAnswers[m.id]) return; // already answered in instant mode
+    if (arenaMode !== 'mock' && arenaAnswers[m.id]) return;
     arenaAnswers[m.id] = letter;
+    if (arenaMode === 'mock') { renderArena(); return; }
 
-    if (arenaMode === 'mock') {
-      renderArena();
-      return;
-    }
-
-    const ok = isChoiceCorrect(m.a, letter);
-    const wasWrong = STATE.wrong.includes(m.id);
+    const ok = isChoiceCorrect(m.a, letter), wasWrong = STATE.wrong.includes(m.id);
     STATE.answered[m.id] = { choice: letter, ok, ts: Date.now() };
     STATE.daily.solved++;
-
     if (ok) {
       STATE.combo++;
       if (STATE.combo > STATE.maxCombo) STATE.maxCombo = STATE.combo;
@@ -1555,130 +1574,50 @@ kbd {
       if (wasWrong) {
         STATE.wrong = STATE.wrong.filter(id => id !== m.id);
         STATE.daily.wrongFixed++;
-        awardXp(30, '消滅錯題雙倍獎勵！');
-        playTone('combo');
-        fireConfetti(45);
+        awardXp(30, '消滅錯題雙倍獎勵！'); playTone('combo'); fireConfetti(45);
       } else {
         const bonus = STATE.combo >= 5 ? 10 : (STATE.combo >= 3 ? 5 : 0);
         awardXp(15 + bonus, STATE.combo >= 3 ? `${STATE.combo} 連擊加乘！` : '答對！');
-        if (STATE.combo === 3 || STATE.combo === 5 || STATE.combo % 10 === 0) {
-          playTone('combo');
-          fireConfetti(60);
-        } else {
-          playTone('ok');
-        }
+        if (STATE.combo === 3 || STATE.combo === 5 || STATE.combo % 10 === 0) { playTone('combo'); fireConfetti(55); }
+        else playTone('ok');
       }
+      recordCorrectForCheer();
     } else {
       STATE.combo = 0;
       if (!wasWrong) STATE.wrong.push(m.id);
-      playTone('wrong');
-      updateHud();
+      playTone('wrong'); updateHud();
     }
-    saveAndAutoSync();
-    renderArena();
+    saveAndAutoSync(); renderArena();
   };
 
   const renderArena = () => {
     const stage = document.getElementById('arenaStage');
     if (arenaDone) {
-      const total = arenaQueue.length;
-      const okCnt = arenaQueue.filter(m => arenaAnswers[m.id] && isChoiceCorrect(m.a, arenaAnswers[m.id])).length;
-      const pct = Math.round(okCnt / total * 100);
-      const mockScore = (okCnt * 1.5).toFixed(1);
-      const wrongOnes = arenaQueue.filter(m => !arenaAnswers[m.id] || !isChoiceCorrect(m.a, arenaAnswers[m.id]));
-      stage.innerHTML = `<div class="arena-shell">
-        <div style="text-align:center;padding:12px 0 20px;">
-          <div style="font-size:3rem;">${pct >= 80 ? '🏆' : pct >= 60 ? '🎯' : '💪'}</div>
-          <h2 style="font-size:1.5rem;margin:6px 0;">${arenaMode === 'mock' ? `模擬考成績：${mockScore} / 60 分` : `本輪闖關完成！正確率 ${pct}%`}</h2>
-          <p style="color:var(--text-muted);font-size:1rem;">答對 <strong>${okCnt}</strong> / ${total} 題${arenaMode === 'mock' ? (Number(mockScore) >= 45 ? '（🔥 已達黃金目標 45+ 分！）' : '（加油！選擇衝到 45+ 分就超穩！）') : ''}</p>
-          <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px;">
-            <button class="btn btn-primary btn-lg" id="arenaReplayBtn">🚀 再刷一輪</button>
-            ${wrongOnes.length ? '<button class="btn btn-success btn-lg" id="arenaRevengeBtn">⚔️ 立刻重練剛剛錯的題</button>' : ''}
-          </div>
-        </div>
-        ${wrongOnes.length ? `<h3>❌ 本輪錯題速覽（共 ${wrongOnes.length} 題，已自動收入錯題本）</h3>` + wrongOnes.map((m, i) => `
-          <div class="feedback-panel bad" style="margin-bottom:10px;">
-            <div style="font-weight:800;">${i+1}. [${esc(m.sub)}｜${esc(m.s)} 第${m.no}題] ${esc(m.q)}</div>
-            <div style="margin-top:6px;">你的答案：<strong>${esc(arenaAnswers[m.id] || '未作答')}</strong> ｜ 官方正解：<span class="badge badge-success">${esc(m.a)}</span></div>
-            ${m.ex ? `<div style="margin-top:6px;">💡 ${esc(m.ex)}</div>` : ''}
-          </div>`).join('') : ''}
-      </div>`;
+      const total = arenaQueue.length, okCnt = arenaQueue.filter(m => arenaAnswers[m.id] && isChoiceCorrect(m.a, arenaAnswers[m.id])).length;
+      const pct = Math.round(okCnt / total * 100), sc = (okCnt * 1.5).toFixed(1);
+      const wrongs = arenaQueue.filter(m => !arenaAnswers[m.id] || !isChoiceCorrect(m.a, arenaAnswers[m.id]));
+      stage.innerHTML = `<div class="arena-shell"><div style="text-align:center;padding:12px 0 20px;"><div style="font-size:3rem;">${pct>=80?'🏆':pct>=60?'🎯':'💪'}</div><h2 style="font-size:1.5rem;margin:6px 0;">${arenaMode==='mock'?`模擬考成績：${sc} / 60 分`:`本輪闖關完成！正確率 ${pct}%`}</h2><p style="color:var(--text-muted);">答對 <strong>${okCnt}</strong> / ${total} 題</p><div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px;"><button class="btn btn-primary btn-lg" id="arenaReplayBtn">🚀 再刷一輪</button>${wrongs.length?'<button class="btn btn-success btn-lg" id="arenaRevBtn">⚔️ 立刻重練錯題</button>':''}</div></div>${wrongs.length?`<h3>❌ 本輪錯題速覽（共 ${wrongs.length} 題）</h3>`+wrongs.map((m,i)=>`<div class="feedback-panel bad" style="margin-bottom:10px;"><div style="font-weight:800;">${i+1}. [${esc(m.sub)}｜${esc(m.s)} 第${m.no}題] ${esc(m.q)}</div><div style="margin-top:6px;">你的答案：<strong>${esc(arenaAnswers[m.id]||'未作答')}</strong> ｜ 正解：<span class="badge badge-success">${esc(m.a)}</span></div>${m.ex?`<div style="margin-top:6px;">💡 ${esc(m.ex)}</div>`:''}</div>`).join(''):''}</div>`;
       document.getElementById('arenaReplayBtn').addEventListener('click', () => startArenaSession(arenaMode));
-      const revBtn = document.getElementById('arenaRevengeBtn');
-      if (revBtn) revBtn.addEventListener('click', () => startArenaSession('wrong'));
+      const rb = document.getElementById('arenaRevBtn'); if (rb) rb.addEventListener('click', () => startArenaSession('wrong'));
       return;
     }
-
-    const m = arenaQueue[arenaIdx];
-    const userCh = arenaAnswers[m.id];
-    const revealed = arenaMode !== 'mock' && !!userCh;
-    const pct = Math.round(((arenaIdx + (userCh ? 1 : 0)) / arenaQueue.length) * 100);
-    const letters = ['A', 'B', 'C', 'D'];
-    const isStar = STATE.starMcq.includes(m.id);
-
+    const m = arenaQueue[arenaIdx], userCh = arenaAnswers[m.id], revealed = arenaMode !== 'mock' && !!userCh;
+    const pct = Math.round(((arenaIdx + (userCh ? 1 : 0)) / arenaQueue.length) * 100), letters = ['A','B','C','D'], isStar = STATE.starMcq.includes(m.id);
     const optsHtml = m.o.map((txt, i) => {
-      const L = letters[i];
-      let cls = 'opt-btn';
-      if (arenaMode === 'mock') {
-        if (userCh === L) cls += ' selected';
-      } else if (revealed) {
-        if (isChoiceCorrect(m.a, L)) cls += ' correct';
-        else if (userCh === L) cls += ' wrong';
-      }
+      const L = letters[i]; let cls = 'opt-btn';
+      if (arenaMode === 'mock') { if (userCh === L) cls += ' selected'; }
+      else if (revealed) { if (isChoiceCorrect(m.a, L)) cls += ' correct'; else if (userCh === L) cls += ' wrong'; }
       return `<button class="${cls}" data-aopt="${L}"><span class="opt-key">${L}</span><span>${esc(txt)}</span></button>`;
     }).join('');
-
     let fbHtml = '';
     if (revealed) {
       const ok = isChoiceCorrect(m.a, userCh);
-      const corrBadge = m.c ? ` <span class="badge badge-danger">🔄 官方更正：${esc(m.oa)}→${esc(m.a)}（${esc(m.cn)}）</span>` : '';
-      const lawText = m.lu ? `<div class="alert-box"><strong>⚠️ 最新修法提醒：</strong>${esc(m.lu)}</div>`
-                           : (m.la && m.la.length ? `<div class="alert-box">${esc(m.la.join(' '))}</div>` : '');
-      fbHtml = `<div class="feedback-panel ${ok ? 'ok' : 'bad'}">
-        <div style="font-size:1.05rem;font-weight:900;">${ok ? '🎉 答對了！漂亮！' : `💡 答錯了，官方正解是 (${esc(m.a)})`}${corrBadge}</div>
-        ${m.ex ? `<div style="margin-top:8px;"><strong>精選解析（${esc(m.kc)}）：</strong>${esc(m.ex)}</div>` : ''}
-        ${lawText}
-      </div>`;
+      const corr = m.c ? ` <span class="badge badge-danger">🔄 更正：${esc(m.oa)}→${esc(m.a)}（${esc(m.cn)}）</span>` : '';
+      const law = m.lu ? `<div class="alert-box"><strong>⚠️ 修法提醒：</strong>${esc(m.lu)}</div>` : (m.la?.length ? `<div class="alert-box">${esc(m.la.join(' '))}</div>` : '');
+      fbHtml = `<div class="feedback-panel ${ok?'ok':'bad'}"><div style="font-size:1.05rem;font-weight:900;">${ok?'🎉 答對了！漂亮！':`💡 答錯了，官方正解是 (${esc(m.a)})`}${corr}</div>${m.ex?`<div style="margin-top:8px;"><strong>精選解析（${esc(m.kc)}）：</strong>${esc(m.ex)}</div>`:''}${law}</div>`;
     }
-
-    const modeBadge = arenaMode === 'wrong' ? '<span class="badge badge-danger">⚔️ 錯題復仇戰（雙倍XP）</span>'
-      : arenaMode === 'mock' ? `<span class="badge badge-warn" id="mockTimerDisplay">⏱️ ${String(Math.floor(mockSecondsLeft/60)).padStart(2,'0')}:${String(mockSecondsLeft%60).padStart(2,'0')}</span>`
-      : arenaMode === 'law' ? '<span class="badge badge-warn">🚨 修法＆更正特訓</span>'
-      : '<span class="badge badge-primary">⚡ 閃電闖關</span>';
-
-    stage.innerHTML = `<div class="arena-shell">
-      <div class="arena-progress-track"><div class="arena-progress-fill" style="width:${pct}%"></div></div>
-      <div class="arena-header">
-        <div class="q-meta-left">
-          ${modeBadge}
-          <span class="badge badge-primary">${DATA.subjectIcons[m.sub] || ''} ${esc(m.sub)}</span>
-          <span class="badge">${esc(m.s)} 第${m.no}題</span>
-          <span class="badge">${esc(m.t)}</span>
-          ${m.ex ? '<span class="badge badge-success">💡 含名師詳解</span>' : ''}
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span style="font-weight:900;color:var(--primary);">第 ${arenaIdx + 1} / ${arenaQueue.length} 題</span>
-          <button class="star-btn" id="arenaStarBtn" title="收藏此題 (快捷鍵 S)">${isStar ? '⭐' : '☆'}</button>
-        </div>
-      </div>
-      <div class="q-stem">${esc(m.q)}</div>
-      <div class="opts-stack">${optsHtml}</div>
-      ${fbHtml}
-      <div class="arena-footer">
-        <div class="kbd-hint">快捷鍵：<kbd>1</kbd>–<kbd>4</kbd> 或 <kbd>A</kbd>–<kbd>D</kbd> 作答 ｜ <kbd>Enter</kbd> / <kbd>→</kbd> 下一題 ｜ <kbd>S</kbd> 收藏</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button class="btn" id="arenaPrevBtn" ${arenaIdx === 0 ? 'disabled' : ''}>← 上一題</button>
-          ${arenaMode === 'mock'
-            ? (arenaIdx < arenaQueue.length - 1
-                ? '<button class="btn btn-primary btn-lg" id="arenaNextBtn">下一題 →</button><button class="btn btn-success" id="arenaFinishBtn">交卷算分</button>'
-                : '<button class="btn btn-success btn-lg" id="arenaFinishBtn">🏁 交卷算分 (60分制)</button>')
-            : (arenaIdx < arenaQueue.length - 1
-                ? '<button class="btn btn-primary btn-lg" id="arenaNextBtn">下一題 →</button>'
-                : '<button class="btn btn-success btn-lg" id="arenaFinishBtn">🏁 查看本輪成績</button>')}
-        </div>
-      </div>
-    </div>`;
-
+    const mb = arenaMode==='wrong'?'<span class="badge badge-danger">⚔️ 錯題復仇戰</span>':arenaMode==='mock'?`<span class="badge badge-warn" id="mockTimerDisplay">⏱️ ${fmtTime(Math.max(0,mockSecondsLeft))}</span>`:arenaMode==='law'?'<span class="badge badge-warn">🚨 修法＆更正特訓</span>':'<span class="badge badge-primary">⚡ 閃電闖關</span>';
+    stage.innerHTML = `<div class="arena-shell"><div class="arena-progress-track"><div class="arena-progress-fill" style="width:${pct}%"></div></div><div class="arena-header"><div class="q-meta-left">${mb}<span class="badge badge-primary">${DATA.subjectIcons[m.sub]} ${esc(m.sub)}</span><span class="badge">${esc(m.s)} 第${m.no}題</span><span class="badge">${esc(m.t)}</span>${m.ex?'<span class="badge badge-success">💡 名師詳解</span>':''}</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-weight:900;color:var(--primary);">第 ${arenaIdx+1} / ${arenaQueue.length} 題</span><button class="star-btn" id="arenaStarBtn">${isStar?'⭐':'☆'}</button></div></div><div class="q-stem">${esc(m.q)}</div><div class="opts-stack">${optsHtml}</div>${fbHtml}<div class="arena-footer"><div class="kbd-hint">快捷鍵：<kbd>1</kbd>–<kbd>4</kbd> 作答 ｜ <kbd>Enter</kbd> / <kbd>→</kbd> 下一題 ｜ <kbd>S</kbd> 收藏</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn" id="arenaPrevBtn" ${arenaIdx===0?'disabled':''}>← 上一題</button>${arenaMode==='mock'?(arenaIdx<arenaQueue.length-1?'<button class="btn btn-primary btn-lg" id="arenaNextBtn">下一題 →</button><button class="btn btn-success" id="arenaFinishBtn">交卷</button>':'<button class="btn btn-success btn-lg" id="arenaFinishBtn">🏁 交卷算分</button>'):(arenaIdx<arenaQueue.length-1?'<button class="btn btn-primary btn-lg" id="arenaNextBtn">下一題 →</button>':'<button class="btn btn-success btn-lg" id="arenaFinishBtn">🏁 查看本輪成績</button>')}</div></div></div>`;
     stage.querySelectorAll('[data-aopt]').forEach(b => b.addEventListener('click', () => answerArenaItem(b.dataset.aopt)));
     document.getElementById('arenaStarBtn').addEventListener('click', () => {
       if (STATE.starMcq.includes(m.id)) STATE.starMcq = STATE.starMcq.filter(x => x !== m.id);
@@ -1686,28 +1625,133 @@ kbd {
       saveAndAutoSync(); renderArena();
     });
     document.getElementById('arenaPrevBtn').addEventListener('click', () => { if (arenaIdx > 0) { arenaIdx--; renderArena(); } });
-    const nextBtn = document.getElementById('arenaNextBtn');
-    if (nextBtn) nextBtn.addEventListener('click', () => { arenaIdx++; renderArena(); });
-    const finBtn = document.getElementById('arenaFinishBtn');
-    if (finBtn) finBtn.addEventListener('click', finishArena);
+    const nb = document.getElementById('arenaNextBtn'); if (nb) nb.addEventListener('click', () => { arenaIdx++; renderArena(); });
+    const fb = document.getElementById('arenaFinishBtn'); if (fb) fb.addEventListener('click', finishArena);
   };
 
-  // Keyboard shortcuts in Arena
+  document.querySelectorAll('.mode-card').forEach(b => b.addEventListener('click', () => startArenaSession(b.dataset.arenaMode)));
+  document.getElementById('aSubSel').addEventListener('change', () => updateTopics('aSubSel','aTopicSel',DATA.mcqs));
+  document.getElementById('aStartBtn').addEventListener('click', () => startArenaSession(arenaMode));
+  document.getElementById('quickDailyBtn').addEventListener('click', () => {
+    document.getElementById('aSubSel').value='ALL'; document.getElementById('aYearSel').value='ALL';
+    document.getElementById('aTopicSel').value='ALL'; document.getElementById('aPoolSel').value='UNSEEN';
+    startArenaSession('drill'); document.getElementById('arenaStage').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // ================= 🃏 VIEW 2: HIGH-YIELD FLASHCARDS =================
+  let fcDeck = [], fcIdx = 0, fcFlipped = false;
+  const buildFcDeck = (shuffle = false) => {
+    const sub = document.getElementById('fcSubSel').value;
+    const mode = document.getElementById('fcModeSel').value;
+    const mastered = new Set(STATE.fcMastered || []);
+    if (mode === 'WRONG_MCQ') {
+      const ws = new Set(STATE.wrong);
+      fcDeck = DATA.mcqs.filter(m => ws.has(m.id) && (sub==='ALL'||m.sub===sub)).map(m => {
+        const L = ['A','B','C','D'];
+        const ansOpts = m.a === '一律給分' ? '一律給分' : m.a.split('/').map(x => `(${x}) ${m.o[L.indexOf(x)] || ''}`).join('\n');
+        return {
+          id: 'WFC_' + m.id, sub: m.sub, tag: `❌ 錯題閃卡｜${m.s} 第${m.no}題`,
+          front: m.q, back: `官方正解：${m.a}\n${ansOpts}` + (m.ex ? `\n\n【解析】${m.ex}` : ''),
+          tip: m.lu || (m.la?.length ? m.la.join(' ') : '記住考點後可回到「錯題復仇戰」把它徹底消滅！'),
+        };
+      });
+    } else {
+      fcDeck = DATA.flashcards.filter(c => {
+        if (sub !== 'ALL' && c.sub !== sub) return false;
+        if (mode === 'TODO' && mastered.has(c.id)) return false;
+        if (mode === 'LAW' && !c.tag.includes('修法')) return false;
+        return true;
+      });
+    }
+    if (shuffle) fcDeck = [...fcDeck].sort(() => Math.random() - .5);
+    fcIdx = 0; fcFlipped = false;
+    renderFc();
+  };
+  const renderFc = () => {
+    const mastered = new Set(STATE.fcMastered || []);
+    const totalDone = DATA.flashcards.filter(c => mastered.has(c.id)).length;
+    document.getElementById('fcProgressInfo').textContent = `必考閃卡已記熟：${totalDone} / ${DATA.flashcards.length} 張`;
+    const host = document.getElementById('fcStage');
+    if (!fcDeck.length) {
+      host.innerHTML = `<div class="card" style="text-align:center;padding:44px 20px;"><div style="font-size:2.8rem;">🎉</div><h2>此分類的閃卡已全部記熟（或目前無錯題）！</h2><button class="btn btn-primary" id="fcResetViewBtn">查看全部 100 張必考卡</button></div>`;
+      document.getElementById('fcResetViewBtn').addEventListener('click', () => { document.getElementById('fcModeSel').value = 'ALL'; buildFcDeck(); });
+      return;
+    }
+    const c = fcDeck[fcIdx];
+    const isDone = mastered.has(c.id);
+    host.innerHTML = `
+      <div class="fc-scene">
+        <div class="fc-card ${fcFlipped ? 'flipped' : ''}" id="fcCardEl">
+          <div class="fc-face fc-front">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <span class="badge badge-primary">${DATA.subjectIcons[c.sub] || ''} ${esc(c.sub)}</span>
+                <span class="badge ${c.tag.includes('修法')?'badge-warn':'badge-success'}">${esc(c.tag)}</span>
+                ${isDone ? '<span class="badge badge-success">✅ 已記熟</span>' : ''}
+              </div>
+              <span style="font-weight:900;color:var(--primary);">${fcIdx + 1} / ${fcDeck.length}</span>
+            </div>
+            <div class="fc-q-text">${esc(c.front)}</div>
+            <div style="text-align:center;font-size:.84rem;color:var(--text-muted);">👆 點擊卡片（或按空白鍵 <kbd>Space</kbd>）翻面看必背正解與口訣</div>
+          </div>
+          <div class="fc-face fc-back">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="badge badge-success">💡 必背核心正解</span>
+              <span style="font-size:.82rem;color:var(--text-muted);">${esc(c.sub)}｜${fcIdx + 1}/${fcDeck.length}</span>
+            </div>
+            <div class="fc-a-text">${esc(c.back)}</div>
+            ${c.tip ? `<div class="fc-tip"><strong>🔑 口訣／考場提醒：</strong>${esc(c.tip)}</div>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="fc-actions">
+        <button class="btn" id="fcPrevBtn" ${fcIdx===0?'disabled':''}>← 上一張</button>
+        <button class="btn btn-danger btn-lg" id="fcAgainBtn">😵 還不熟（稍後再出現）</button>
+        <button class="btn btn-success btn-lg" id="fcKnowBtn">😎 記熟了！(+10 XP)</button>
+        <button class="btn" id="fcNextBtn" ${fcIdx>=fcDeck.length-1?'disabled':''}>下一張 →</button>
+      </div>`;
+    document.getElementById('fcCardEl').addEventListener('click', () => { fcFlipped = !fcFlipped; document.getElementById('fcCardEl').classList.toggle('flipped', fcFlipped); });
+    document.getElementById('fcPrevBtn').addEventListener('click', () => { if (fcIdx > 0) { fcIdx--; fcFlipped = false; renderFc(); } });
+    document.getElementById('fcNextBtn').addEventListener('click', () => { if (fcIdx < fcDeck.length - 1) { fcIdx++; fcFlipped = false; renderFc(); } });
+    document.getElementById('fcAgainBtn').addEventListener('click', () => {
+      STATE.fcMastered = (STATE.fcMastered || []).filter(id => id !== c.id);
+      if (fcIdx < fcDeck.length - 1) { fcDeck.push(c); fcIdx++; }
+      fcFlipped = false; saveAndAutoSync(); renderFc();
+    });
+    document.getElementById('fcKnowBtn').addEventListener('click', () => {
+      if (!(STATE.fcMastered || []).includes(c.id)) {
+        STATE.fcMastered = [...(STATE.fcMastered || []), c.id];
+        STATE.daily.fcDone = (STATE.daily.fcDone || 0) + 1;
+        awardXp(10, '熟記一張必考閃卡！');
+        playTone('ok');
+      }
+      if (fcIdx < fcDeck.length - 1) fcIdx++;
+      fcFlipped = false; saveAndAutoSync(); renderFc();
+    });
+  };
+  document.getElementById('fcSubSel').addEventListener('change', () => buildFcDeck());
+  document.getElementById('fcModeSel').addEventListener('change', () => buildFcDeck());
+  document.getElementById('fcShuffleBtn').addEventListener('click', () => buildFcDeck(true));
+
+  // Keyboard shortcuts across Arena & Flashcards
   window.addEventListener('keydown', (ev) => {
-    if (currentView !== 'arena' || syncModal.open || ['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) return;
-    if (arenaDone || !arenaQueue.length) return;
-    const k = ev.key.toUpperCase();
-    const map = { '1':'A','2':'B','3':'C','4':'D','A':'A','B':'B','C':'C','D':'D' };
+    if (document.body.classList.contains('locked') || syncModal.open || secModal.open || cheerModal.open || ['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (currentView === 'flashcards' && fcDeck.length) {
+      if (ev.key === ' ') { ev.preventDefault(); fcFlipped = !fcFlipped; const el = document.getElementById('fcCardEl'); if (el) el.classList.toggle('flipped', fcFlipped); }
+      else if (ev.key === 'ArrowRight' && fcIdx < fcDeck.length - 1) { ev.preventDefault(); fcIdx++; fcFlipped = false; renderFc(); }
+      else if (ev.key === 'ArrowLeft' && fcIdx > 0) { ev.preventDefault(); fcIdx--; fcFlipped = false; renderFc(); }
+      return;
+    }
+    if (currentView !== 'arena' || arenaDone || !arenaQueue.length) return;
+    const k = ev.key.toUpperCase(), map = { '1':'A','2':'B','3':'C','4':'D','A':'A','B':'B','C':'C','D':'D' };
     if (map[k]) { ev.preventDefault(); answerArenaItem(map[k]); }
     else if (ev.key === 'Enter' || ev.key === 'ArrowRight' || ev.key === ' ') {
       if (arenaAnswers[arenaQueue[arenaIdx].id] || arenaMode === 'mock') {
         ev.preventDefault();
-        if (arenaIdx < arenaQueue.length - 1) { arenaIdx++; renderArena(); }
-        else finishArena();
+        if (arenaIdx < arenaQueue.length - 1) { arenaIdx++; renderArena(); } else finishArena();
       }
-    } else if (ev.key === 'ArrowLeft' && arenaIdx > 0) {
-      ev.preventDefault(); arenaIdx--; renderArena();
-    } else if (k === 'S') {
+    } else if (ev.key === 'ArrowLeft' && arenaIdx > 0) { ev.preventDefault(); arenaIdx--; renderArena(); }
+    else if (k === 'S') {
       const m = arenaQueue[arenaIdx];
       if (STATE.starMcq.includes(m.id)) STATE.starMcq = STATE.starMcq.filter(x => x !== m.id);
       else { STATE.starMcq.push(m.id); showToast('⭐ 已收藏'); }
@@ -1715,314 +1759,169 @@ kbd {
     }
   });
 
-  document.querySelectorAll('.mode-card').forEach(btn => btn.addEventListener('click', () => startArenaSession(btn.dataset.arenaMode)));
-  document.getElementById('aSubSel').addEventListener('change', () => updateTopics('aSubSel', 'aTopicSel', DATA.mcqs));
-  document.getElementById('aStartBtn').addEventListener('click', () => startArenaSession(arenaMode));
-  document.getElementById('quickDailyBtn').addEventListener('click', () => {
-    document.getElementById('aSubSel').value = 'ALL';
-    document.getElementById('aYearSel').value = 'ALL';
-    document.getElementById('aTopicSel').value = 'ALL';
-    document.getElementById('aPoolSel').value = 'UNSEEN';
-    startArenaSession('drill');
-    document.getElementById('arenaStage').scrollIntoView({ behavior: 'smooth' });
-  });
-
-  // ================= VIEW 2: ESSAYS =================
+  // ================= VIEW 3: ESSAYS =================
   let ePage = 1, ePerPage = 8, eExpandAll = false;
   const renderPager = (elId, page, totalPages, onPage) => {
     const el = document.getElementById(elId);
     if (totalPages <= 1) { el.innerHTML = ''; return; }
-    el.innerHTML = `
-      <button class="btn" ${page <= 1 ? 'disabled' : ''} data-p="${page - 1}">« 上一頁</button>
-      <span style="font-weight:800;">第 ${page} / ${totalPages} 頁</span>
-      <button class="btn" ${page >= totalPages ? 'disabled' : ''} data-p="${page + 1}">下一頁 »</button>`;
+    el.innerHTML = `<button class="btn" ${page<=1?'disabled':''} data-p="${page-1}">« 上一頁</button><span style="font-weight:800;">第 ${page} / ${totalPages} 頁</span><button class="btn" ${page>=totalPages?'disabled':''} data-p="${page+1}">下一頁 »</button>`;
     el.querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => { onPage(Number(b.dataset.p)); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   };
-
   const renderEssays = () => {
-    const sub = document.getElementById('eSubFilter').value;
-    const yr = document.getElementById('eYearFilter').value;
-    const top = document.getElementById('eTopicFilter').value;
-    const sp = document.getElementById('eSpecialFilter').value;
-    const q = document.getElementById('eSearch').value.trim().toLowerCase();
+    const sub = document.getElementById('eSubFilter').value, yr = document.getElementById('eYearFilter').value, top = document.getElementById('eTopicFilter').value, sp = document.getElementById('eSpecialFilter').value, q = document.getElementById('eSearch').value.trim().toLowerCase();
     const list = DATA.essays.filter(e => {
-      if (sub !== 'ALL' && e.sub !== sub) return false;
-      if (yr !== 'ALL' && String(e.y) !== yr) return false;
-      if (top !== 'ALL' && e.t !== top) return false;
-      if (sp === 'LAW' && !(e.lu || (e.la && e.la.length))) return false;
-      if (sp === 'STAR' && !STATE.starEssay.includes(e.id)) return false;
-      if (sp === 'DONE' && !STATE.doneEssay.includes(e.id)) return false;
-      if (sp === 'TODO' && STATE.doneEssay.includes(e.id)) return false;
-      if (q && !(e.q + ' ' + e.ma + ' ' + e.t + ' ' + e.cc.join(' ') + ' ' + e.kw.join(' ')).toLowerCase().includes(q)) return false;
+      if (sub!=='ALL'&&e.sub!==sub) return false; if (yr!=='ALL'&&String(e.y)!==yr) return false; if (top!=='ALL'&&e.t!==top) return false;
+      if (sp==='LAW'&&!(e.lu||(e.la&&e.la.length))) return false; if (sp==='STAR'&&!STATE.starEssay.includes(e.id)) return false;
+      if (sp==='DONE'&&!STATE.doneEssay.includes(e.id)) return false; if (sp==='TODO'&&STATE.doneEssay.includes(e.id)) return false;
+      if (q && !(e.q+' '+e.ma+' '+e.t+' '+e.cc.join(' ')+' '+e.kw.join(' ')).toLowerCase().includes(q)) return false;
       return true;
     });
-    const totalPages = Math.max(1, Math.ceil(list.length / ePerPage));
-    if (ePage > totalPages) ePage = 1;
-    const slice = list.slice((ePage - 1) * ePerPage, ePage * ePerPage);
-    document.getElementById('eCountInfo').textContent = `符合條件：${list.length} 題申論（顯示第 ${(ePage-1)*ePerPage+1}–${Math.min(ePage*ePerPage, list.length)} 題）`;
-
-    document.getElementById('essayList').innerHTML = slice.map(e => {
-      const isStar = STATE.starEssay.includes(e.id);
-      const isDone = STATE.doneEssay.includes(e.id);
-      const lawHtml = e.lu ? `<div class="alert-box"><strong>⚠️ 最新法規與趨勢提醒：</strong>${esc(e.lu)}</div>`
-                           : (e.la && e.la.length ? `<div class="alert-box">${esc(e.la.join(' '))}</div>` : '');
-      return `<article class="q-card">
-        <div class="q-meta">
-          <div class="q-meta-left">
-            <span class="badge badge-primary">${DATA.subjectIcons[e.sub] || ''} ${esc(e.sub)}</span>
-            <span class="badge">${esc(e.s)} 第${esc(e.no)}題（${e.pts}分）</span>
-            <span class="badge">${esc(e.t)}</span>
-            ${(e.lu || (e.la && e.la.length)) ? '<span class="badge badge-warn">⚠️ 修法提醒</span>' : ''}
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button class="btn ${isDone ? 'btn-success' : ''}" style="padding:6px 12px;font-size:.78rem;" data-done-e="${esc(e.id)}">${isDone ? '✅ 已精熟' : '○ 標記精熟 (+50XP)'}</button>
-            <button class="star-btn" data-star-e="${esc(e.id)}">${isStar ? '⭐' : '☆'}</button>
-          </div>
-        </div>
-        <div class="q-stem">${esc(e.q)}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">${e.cc.map(c => `<span class="badge badge-primary"># ${esc(c)}</span>`).join('')}</div>
-        ${lawHtml}
-        <details ${eExpandAll ? 'open' : ''} style="margin-top:14px;">
-          <summary style="cursor:pointer;font-weight:900;color:var(--primary);padding:8px 0;font-size:.96rem;">✍️ 展開破題策略、答題大綱與完整高分擬答</summary>
-          <div class="feedback-panel" style="margin-top:8px;">
-            <div><strong>🎯 破題策略：</strong>${esc(e.st)}</div>
-            <div style="margin-top:8px;"><strong>📋 答題大綱：</strong><ul style="margin:6px 0 0 20px;">${e.ol.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center;"><strong>🔑 閱卷關鍵字：</strong>${e.kw.map(k => `<span class="badge badge-success">${esc(k)}</span>`).join('')}</div>
-          </div>
-          <div class="essay-body">${esc(e.ma)}</div>
-        </details>
-      </article>`;
+    const tp = Math.max(1, Math.ceil(list.length / ePerPage)); if (ePage > tp) ePage = 1;
+    const sl = list.slice((ePage-1)*ePerPage, ePage*ePerPage);
+    document.getElementById('eCountInfo').textContent = `符合條件：${list.length} 題申論`;
+    document.getElementById('essayList').innerHTML = sl.map(e => {
+      const isS = STATE.starEssay.includes(e.id), isD = STATE.doneEssay.includes(e.id);
+      const law = e.lu ? `<div class="alert-box"><strong>⚠️ 最新法規提醒：</strong>${esc(e.lu)}</div>` : (e.la?.length ? `<div class="alert-box">${esc(e.la.join(' '))}</div>` : '');
+      return `<article class="q-card"><div class="q-meta"><div class="q-meta-left"><span class="badge badge-primary">${DATA.subjectIcons[e.sub]} ${esc(e.sub)}</span><span class="badge">${esc(e.s)} 第${esc(e.no)}題（${e.pts}分）</span><span class="badge">${esc(e.t)}</span></div><div style="display:flex;align-items:center;gap:6px;"><button class="btn ${isD?'btn-success':''}" style="padding:6px 12px;font-size:.78rem;" data-done-e="${esc(e.id)}">${isD?'✅ 已精熟':'○ 標記精熟 (+50XP)'}</button><button class="star-btn" data-star-e="${esc(e.id)}">${isS?'⭐':'☆'}</button></div></div><div class="q-stem">${esc(e.q)}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${e.cc.map(c=>`<span class="badge badge-primary"># ${esc(c)}</span>`).join('')}</div>${law}<details ${eExpandAll?'open':''} style="margin-top:14px;"><summary style="cursor:pointer;font-weight:900;color:var(--primary);padding:8px 0;">✍️ 展開破題策略、大綱與完整高分擬答</summary><div class="feedback-panel" style="margin-top:8px;"><div><strong>🎯 破題策略：</strong>${esc(e.st)}</div><div style="margin-top:8px;"><strong>📋 答題大綱：</strong><ul style="margin:6px 0 0 20px;">${e.ol.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center;"><strong>🔑 閱卷關鍵字：</strong>${e.kw.map(k=>`<span class="badge badge-success">${esc(k)}</span>`).join('')}</div></div><div class="essay-body">${esc(e.ma)}</div></details></article>`;
     }).join('') || '<div class="card">查無符合條件的申論題。</div>';
-
-    document.querySelectorAll('[data-star-e]').forEach(b => b.addEventListener('click', () => {
-      const id = b.dataset.starE;
-      if (STATE.starEssay.includes(id)) STATE.starEssay = STATE.starEssay.filter(x => x !== id);
-      else STATE.starEssay.push(id);
-      saveAndAutoSync(); renderEssays();
-    }));
+    document.querySelectorAll('[data-star-e]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.starE; STATE.starEssay = STATE.starEssay.includes(id) ? STATE.starEssay.filter(x=>x!==id) : [...STATE.starEssay, id]; saveAndAutoSync(); renderEssays(); }));
     document.querySelectorAll('[data-done-e]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.doneE;
-      if (STATE.doneEssay.includes(id)) {
-        STATE.doneEssay = STATE.doneEssay.filter(x => x !== id);
-      } else {
-        STATE.doneEssay.push(id);
-        STATE.daily.essayDone++;
-        awardXp(50, '精熟申論題！');
-        playTone('combo');
-        fireConfetti(45);
-      }
+      if (STATE.doneEssay.includes(id)) STATE.doneEssay = STATE.doneEssay.filter(x=>x!==id);
+      else { STATE.doneEssay.push(id); STATE.daily.essayDone++; awardXp(50, '精熟申論題！'); playTone('combo'); fireConfetti(45); }
       saveAndAutoSync(); renderEssays();
     }));
-    renderPager('ePager', ePage, totalPages, p => { ePage = p; renderEssays(); });
+    renderPager('ePager', ePage, tp, p => { ePage = p; renderEssays(); });
   };
-  document.getElementById('eSubFilter').addEventListener('change', () => { updateTopics('eSubFilter', 'eTopicFilter', DATA.essays); ePage = 1; renderEssays(); });
-  ['eYearFilter', 'eTopicFilter', 'eSpecialFilter'].forEach(id => document.getElementById(id).addEventListener('change', () => { ePage = 1; renderEssays(); }));
-  document.getElementById('eSearch').addEventListener('input', () => { ePage = 1; renderEssays(); });
+  document.getElementById('eSubFilter').addEventListener('change', () => { updateTopics('eSubFilter','eTopicFilter',DATA.essays); ePage=1; renderEssays(); });
+  ['eYearFilter','eTopicFilter','eSpecialFilter'].forEach(id => document.getElementById(id).addEventListener('change', () => { ePage=1; renderEssays(); }));
+  document.getElementById('eSearch').addEventListener('input', () => { ePage=1; renderEssays(); });
   document.getElementById('eToggleAllBtn').addEventListener('click', () => { eExpandAll = !eExpandAll; renderEssays(); });
 
-  // ================= VIEW 3: FULL MCQ BANK =================
+  // ================= VIEW 4: FULL MCQ BANK =================
   let mPage = 1, mPerPage = 20, mQuizMode = true;
   const renderMcqs = () => {
-    const sub = document.getElementById('mSubFilter').value;
-    const yr = document.getElementById('mYearFilter').value;
-    const top = document.getElementById('mTopicFilter').value;
-    const sp = document.getElementById('mSpecialFilter').value;
-    const q = document.getElementById('mSearch').value.trim().toLowerCase();
+    const sub = document.getElementById('mSubFilter').value, yr = document.getElementById('mYearFilter').value, top = document.getElementById('mTopicFilter').value, sp = document.getElementById('mSpecialFilter').value, q = document.getElementById('mSearch').value.trim().toLowerCase();
     const list = DATA.mcqs.filter(m => {
-      if (sub !== 'ALL' && m.sub !== sub) return false;
-      if (yr !== 'ALL' && String(m.y) !== yr) return false;
-      if (top !== 'ALL' && m.t !== top) return false;
-      if (sp === 'EXPLAINED' && !m.ex) return false;
-      if (sp === 'CORRECTED' && !m.c) return false;
-      if (sp === 'LAW' && !(m.lu || (m.la && m.la.length))) return false;
-      if (sp === 'WRONG' && !STATE.wrong.includes(m.id)) return false;
-      if (sp === 'STAR' && !STATE.starMcq.includes(m.id)) return false;
-      if (q && !(m.q + ' ' + m.o.join(' ') + ' ' + m.t + ' ' + m.ex + ' ' + m.kc).toLowerCase().includes(q)) return false;
+      if (sub!=='ALL'&&m.sub!==sub) return false; if (yr!=='ALL'&&String(m.y)!==yr) return false; if (top!=='ALL'&&m.t!==top) return false;
+      if (sp==='EXPLAINED'&&!m.ex) return false; if (sp==='CORRECTED'&&!m.c) return false; if (sp==='LAW'&&!(m.lu||(m.la&&m.la.length))) return false;
+      if (sp==='WRONG'&&!STATE.wrong.includes(m.id)) return false; if (sp==='STAR'&&!STATE.starMcq.includes(m.id)) return false;
+      if (q && !(m.q+' '+m.o.join(' ')+' '+m.t+' '+m.ex+' '+m.kc).toLowerCase().includes(q)) return false;
       return true;
     });
-    const totalPages = Math.max(1, Math.ceil(list.length / mPerPage));
-    if (mPage > totalPages) mPage = 1;
-    const slice = list.slice((mPage - 1) * mPerPage, mPage * mPerPage);
-    document.getElementById('mCountInfo').textContent = `符合條件：${list.length.toLocaleString()} 題選擇（顯示第 ${(mPage-1)*mPerPage+1}–${Math.min(mPage*mPerPage, list.length)} 題）`;
-    const letters = ['A','B','C','D'];
-
-    document.getElementById('mcqList').innerHTML = slice.map(m => {
-      const rec = STATE.answered[m.id];
-      const showAns = !mQuizMode || !!rec;
-      const isStar = STATE.starMcq.includes(m.id);
-      const isWrong = STATE.wrong.includes(m.id);
-      const optsHtml = m.o.map((txt, i) => {
-        const L = letters[i];
+    const tp = Math.max(1, Math.ceil(list.length / mPerPage)); if (mPage > tp) mPage = 1;
+    const sl = list.slice((mPage-1)*mPerPage, mPage*mPerPage), L = ['A','B','C','D'];
+    document.getElementById('mCountInfo').textContent = `符合條件：${list.length.toLocaleString()} 題選擇`;
+    document.getElementById('mcqList').innerHTML = sl.map(m => {
+      const rec = STATE.answered[m.id], show = !mQuizMode || !!rec, isS = STATE.starMcq.includes(m.id), isW = STATE.wrong.includes(m.id);
+      const opts = m.o.map((t, i) => {
         let cls = 'opt-btn';
-        if (showAns) {
-          if (isChoiceCorrect(m.a, L)) cls += ' correct';
-          else if (rec && rec.choice === L) cls += ' wrong';
-        }
-        return `<button class="${cls}" data-mopt="${esc(m.id)}" data-let="${L}"><span class="opt-key">${L}</span><span>${esc(txt)}</span></button>`;
+        if (show) { if (isChoiceCorrect(m.a, L[i])) cls += ' correct'; else if (rec && rec.choice === L[i]) cls += ' wrong'; }
+        return `<button class="${cls}" data-mopt="${esc(m.id)}" data-let="${L[i]}"><span class="opt-key">${L[i]}</span><span>${esc(t)}</span></button>`;
       }).join('');
       let rev = '';
-      if (showAns) {
+      if (show) {
         const corr = m.c ? ` <span class="badge badge-danger">🔄 更正：${esc(m.oa)}→${esc(m.a)}（${esc(m.cn)}）</span>` : '';
-        const law = m.lu ? `<div class="alert-box"><strong>⚠️ 修法提醒：</strong>${esc(m.lu)}</div>`
-                         : (m.la && m.la.length ? `<div class="alert-box">${esc(m.la.join(' '))}</div>` : '');
-        rev = `<div class="feedback-panel"><div><strong>官方正解：</strong><span class="badge badge-success">${esc(m.a)}</span>${corr}</div>
-          ${m.ex ? `<div style="margin-top:8px;"><strong>💡 精選解析（${esc(m.kc)}）：</strong>${esc(m.ex)}</div>` : ''}${law}</div>`;
+        const law = m.lu ? `<div class="alert-box"><strong>⚠️ 修法提醒：</strong>${esc(m.lu)}</div>` : (m.la?.length ? `<div class="alert-box">${esc(m.la.join(' '))}</div>` : '');
+        rev = `<div class="feedback-panel"><div><strong>官方正解：</strong><span class="badge badge-success">${esc(m.a)}</span>${corr}</div>${m.ex?`<div style="margin-top:8px;"><strong>💡 精選解析（${esc(m.kc)}）：</strong>${esc(m.ex)}</div>`:''}${law}</div>`;
       }
-      return `<article class="q-card">
-        <div class="q-meta">
-          <div class="q-meta-left">
-            <span class="badge badge-primary">${DATA.subjectIcons[m.sub] || ''} ${esc(m.sub)}</span>
-            <span class="badge">${esc(m.s)} 第${m.no}題</span>
-            <span class="badge">${esc(m.t)}</span>
-            ${m.ex ? '<span class="badge badge-success">💡 詳解</span>' : ''}
-            ${m.c ? '<span class="badge badge-danger">🔄 更正</span>' : ''}
-            ${(m.lu || (m.la && m.la.length)) ? '<span class="badge badge-warn">⚠️ 修法</span>' : ''}
-            ${isWrong ? '<span class="badge badge-danger">❌ 錯題</span>' : ''}
-          </div>
-          <button class="star-btn" data-starm="${esc(m.id)}">${isStar ? '⭐' : '☆'}</button>
-        </div>
-        <div class="q-stem">${esc(m.q)}</div>
-        <div class="opts-grid-2">${optsHtml}</div>
-        ${rev}
-      </article>`;
+      return `<article class="q-card"><div class="q-meta"><div class="q-meta-left"><span class="badge badge-primary">${DATA.subjectIcons[m.sub]} ${esc(m.sub)}</span><span class="badge">${esc(m.s)} 第${m.no}題</span><span class="badge">${esc(m.t)}</span>${m.ex?'<span class="badge badge-success">💡 詳解</span>':''}${m.c?'<span class="badge badge-danger">🔄 更正</span>':''}${isW?'<span class="badge badge-danger">❌ 錯題</span>':''}</div><button class="star-btn" data-starm="${esc(m.id)}">${isS?'⭐':'☆'}</button></div><div class="q-stem">${esc(m.q)}</div><div class="opts-grid-2">${opts}</div>${rev}</article>`;
     }).join('') || '<div class="card">查無符合條件的選擇題。</div>';
-
     document.querySelectorAll('[data-mopt]').forEach(btn => btn.addEventListener('click', () => {
-      const id = btn.dataset.mopt, L = btn.dataset.let;
-      const m = DATA.mcqs.find(x => x.id === id);
-      const ok = isChoiceCorrect(m.a, L);
-      const firstTry = !STATE.answered[id];
-      STATE.answered[id] = { choice: L, ok, ts: Date.now() };
-      if (ok) {
-        STATE.wrong = STATE.wrong.filter(x => x !== id);
-        if (firstTry) { STATE.daily.solved++; awardXp(15, '答對！'); playTone('ok'); }
-      } else {
-        if (!STATE.wrong.includes(id)) STATE.wrong.push(id);
-        playTone('wrong');
-      }
+      const id = btn.dataset.mopt, ch = btn.dataset.let, m = DATA.mcqs.find(x => x.id === id);
+      const ok = isChoiceCorrect(m.a, ch), first = !STATE.answered[id];
+      STATE.answered[id] = { choice: ch, ok, ts: Date.now() };
+      if (ok) { STATE.wrong = STATE.wrong.filter(x=>x!==id); if (first) { STATE.daily.solved++; awardXp(15, '答對！'); playTone('ok'); recordCorrectForCheer(); } }
+      else { if (!STATE.wrong.includes(id)) STATE.wrong.push(id); playTone('wrong'); }
       saveAndAutoSync(); renderMcqs();
     }));
-    document.querySelectorAll('[data-starm]').forEach(b => b.addEventListener('click', () => {
-      const id = b.dataset.starm;
-      if (STATE.starMcq.includes(id)) STATE.starMcq = STATE.starMcq.filter(x => x !== id);
-      else STATE.starMcq.push(id);
-      saveAndAutoSync(); renderMcqs();
-    }));
-    renderPager('mPager', mPage, totalPages, p => { mPage = p; renderMcqs(); });
+    document.querySelectorAll('[data-starm]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.starm; STATE.starMcq = STATE.starMcq.includes(id) ? STATE.starMcq.filter(x=>x!==id) : [...STATE.starMcq, id]; saveAndAutoSync(); renderMcqs(); }));
+    renderPager('mPager', mPage, tp, p => { mPage = p; renderMcqs(); });
   };
-  document.getElementById('mSubFilter').addEventListener('change', () => { updateTopics('mSubFilter', 'mTopicFilter', DATA.mcqs); mPage = 1; renderMcqs(); });
-  ['mYearFilter', 'mTopicFilter', 'mSpecialFilter'].forEach(id => document.getElementById(id).addEventListener('change', () => { mPage = 1; renderMcqs(); }));
-  document.getElementById('mSearch').addEventListener('input', () => { mPage = 1; renderMcqs(); });
-  document.getElementById('mModeBtn').addEventListener('click', () => {
-    mQuizMode = !mQuizMode;
-    document.getElementById('mModeBtn').textContent = mQuizMode ? '目前：互動刷題模式' : '目前：瀏覽顯示答案模式';
-    renderMcqs();
-  });
+  document.getElementById('mSubFilter').addEventListener('change', () => { updateTopics('mSubFilter','mTopicFilter',DATA.mcqs); mPage=1; renderMcqs(); });
+  ['mYearFilter','mTopicFilter','mSpecialFilter'].forEach(id => document.getElementById(id).addEventListener('change', () => { mPage=1; renderMcqs(); }));
+  document.getElementById('mSearch').addEventListener('input', () => { mPage=1; renderMcqs(); });
+  document.getElementById('mModeBtn').addEventListener('click', () => { mQuizMode = !mQuizMode; document.getElementById('mModeBtn').textContent = mQuizMode ? '目前：互動刷題模式' : '目前：瀏覽顯示答案模式'; renderMcqs(); });
 
-  // ================= VIEW 4: DASHBOARD =================
+  // ================= VIEW 5: DASHBOARD =================
   const ov = DATA.overview;
   document.getElementById('kpiGrid').innerHTML = [
-    ['十年官方試題', '106–115 年', `${ov.total_sessions} 場次｜${ov.total_papers} 份試卷`],
-    ['申論全擬答', `${ov.total_essays} 題`, '100% 附破題、大綱與高分擬答'],
-    ['選擇分類題庫', `${ov.total_mcqs.toLocaleString()} 題`, '100% 考選部官方標準答案'],
-    ['精選深度詳解', '140 題', '涵蓋全部 32 題官方更正題'],
-    ['重大修法警報', `${ov.total_law_alert_mcqs + ov.total_law_alert_essays} 題`, '自動標註近年大修條文舊題'],
-  ].map(([l, v, s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
+    ['十年官方試題','106–115 年',`${ov.total_sessions} 場次｜${ov.total_papers} 份試卷`],
+    ['申論全擬答',`${ov.total_essays} 題`,'100% 附破題、大綱與擬答'],
+    ['選擇分類題庫',`${ov.total_mcqs.toLocaleString()} 題`,'100% 考選部官方答案'],
+    ['必考複習閃卡','100 張','五科高頻理論＋最新修法'],
+    ['啦啦隊應援卡','24 張','中職六隊每答對 5 題解鎖'],
+  ].map(([l,v,s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
 
   let activeDashSub = DATA.subjects[0];
   const renderDash = () => {
-    document.getElementById('dashSubjectPills').innerHTML = DATA.subjects.map(s =>
-      `<button class="pill ${s === activeDashSub ? 'active' : ''}" data-dsub="${esc(s)}">${DATA.subjectIcons[s] || ''} ${esc(s)}</button>`
-    ).join('');
+    document.getElementById('dashSubjectPills').innerHTML = DATA.subjects.map(s => `<button class="pill ${s===activeDashSub?'active':''}" data-dsub="${esc(s)}">${DATA.subjectIcons[s]} ${esc(s)}</button>`).join('');
     document.querySelectorAll('[data-dsub]').forEach(b => b.addEventListener('click', () => { activeDashSub = b.dataset.dsub; renderDash(); }));
-
-    const sd = DATA.bySubject[activeDashSub], ad = DATA.analyses[activeDashSub], color = DATA.subjectColors[activeDashSub];
+    const sd = DATA.bySubject[activeDashSub], ad = DATA.analyses[activeDashSub], col = DATA.subjectColors[activeDashSub];
     document.getElementById('dashSummary').textContent = ad.summary;
-    const mTops = Object.entries(sd.mcq_topics), maxM = Math.max(...mTops.map(x => x[1]), 1);
-    document.getElementById('dashMcqBars').innerHTML = mTops.map(([t, c]) => `<div class="bar-row"><div>${esc(t)}</div><div class="bar-track"><div class="bar-fill" style="width:${(c/maxM*100).toFixed(1)}%;background:${color};"></div></div><div style="text-align:right;font-weight:800;">${c} 題 (${(c/sd.mcqs*100).toFixed(1)}%)</div></div>`).join('');
-    const eTops = Object.entries(sd.essay_topics), maxE = Math.max(...eTops.map(x => x[1]), 1);
-    document.getElementById('dashEssayBars').innerHTML = eTops.map(([t, c]) => `<div class="bar-row"><div>${esc(t)}</div><div class="bar-track"><div class="bar-fill" style="width:${(c/maxE*100).toFixed(1)}%;background:linear-gradient(90deg,#8b5cf6,#ec4899);"></div></div><div style="text-align:right;font-weight:800;">${c} 題 (${(c/sd.essays*100).toFixed(1)}%)</div></div>`).join('');
-
-    const years = Object.keys(sd.year_topic_mcq).sort();
-    const topics = mTops.map(x => x[0]).filter(t => t !== '綜合與跨領域概念');
-    let maxCell = 1; years.forEach(y => topics.forEach(t => maxCell = Math.max(maxCell, sd.year_topic_mcq[y][t] || 0)));
-    document.getElementById('dashHeatmap').innerHTML = `<table class="data-table"><thead><tr><th>章節主題</th>${years.map(y => `<th style="text-align:center;">${y}年</th>`).join('')}<th style="text-align:center;">合計</th></tr></thead><tbody>${
-      topics.map(t => {
-        let sum = 0;
-        const cells = years.map(y => {
-          const v = sd.year_topic_mcq[y][t] || 0; sum += v;
-          const pct = v === 0 ? 0 : Math.round((0.14 + 0.65 * v / maxCell) * 100);
-          return `<td class="hm-cell" style="background:color-mix(in srgb, ${color} ${pct}%, transparent);">${v || '·'}</td>`;
-        }).join('');
-        return `<tr><td><strong>${esc(t)}</strong></td>${cells}<td class="hm-cell">${sum}</td></tr>`;
-      }).join('')
-    }</tbody></table>`;
-
-    document.getElementById('dashHotspots').innerHTML = ad.hotspots.map((h, i) => `
-      <div style="border:1.5px solid var(--border);border-radius:14px;padding:15px;background:var(--surface-solid);">
-        <div style="font-weight:900;color:var(--primary);margin-bottom:4px;">🔥 #${i+1} ${esc(h.topic)}</div>
-        <div style="font-size:.82rem;color:var(--text-muted);margin-bottom:6px;">${esc(h.reason)}</div>
-        <div style="font-size:.84rem;"><strong>必背關鍵：</strong>${esc(h.key_points)}</div>
-      </div>`).join('');
+    const mT = Object.entries(sd.mcq_topics), maxM = Math.max(...mT.map(x=>x[1]), 1);
+    document.getElementById('dashMcqBars').innerHTML = mT.map(([t,c]) => `<div class="bar-row"><div>${esc(t)}</div><div class="bar-track"><div class="bar-fill" style="width:${(c/maxM*100).toFixed(1)}%;background:${col};"></div></div><div style="text-align:right;font-weight:800;">${c} 題 (${(c/sd.mcqs*100).toFixed(1)}%)</div></div>`).join('');
+    const eT = Object.entries(sd.essay_topics), maxE = Math.max(...eT.map(x=>x[1]), 1);
+    document.getElementById('dashEssayBars').innerHTML = eT.map(([t,c]) => `<div class="bar-row"><div>${esc(t)}</div><div class="bar-track"><div class="bar-fill" style="width:${(c/maxE*100).toFixed(1)}%;background:linear-gradient(90deg,#8b5cf6,#ec4899);"></div></div><div style="text-align:right;font-weight:800;">${c} 題 (${(c/sd.essays*100).toFixed(1)}%)</div></div>`).join('');
+    const yrs = Object.keys(sd.year_topic_mcq).sort(), tops = mT.map(x=>x[0]).filter(t=>t!=='綜合與跨領域概念');
+    let maxC = 1; yrs.forEach(y => tops.forEach(t => maxC = Math.max(maxC, sd.year_topic_mcq[y][t] || 0)));
+    document.getElementById('dashHeatmap').innerHTML = `<table class="data-table"><thead><tr><th>章節主題</th>${yrs.map(y=>`<th style="text-align:center;">${y}年</th>`).join('')}<th style="text-align:center;">合計</th></tr></thead><tbody>${tops.map(t=>{let s=0; const cs=yrs.map(y=>{const v=sd.year_topic_mcq[y][t]||0; s+=v; const pct=v===0?0:Math.round((.14+.65*v/maxC)*100); return `<td class="hm-cell" style="background:color-mix(in srgb,${col} ${pct}%,transparent);">${v||'·'}</td>`;}).join(''); return `<tr><td><strong>${esc(t)}</strong></td>${cs}<td class="hm-cell">${s}</td></tr>`;}).join('')}</tbody></table>`;
+    document.getElementById('dashHotspots').innerHTML = ad.hotspots.map((h,i) => `<div style="border:1.5px solid var(--border);border-radius:14px;padding:15px;background:var(--surface-solid);"><div style="font-weight:900;color:var(--primary);margin-bottom:4px;">🔥 #${i+1} ${esc(h.topic)}</div><div style="font-size:.82rem;color:var(--text-muted);margin-bottom:6px;">${esc(h.reason)}</div><div style="font-size:.84rem;"><strong>必背關鍵：</strong>${esc(h.key_points)}</div></div>`).join('');
     document.getElementById('dashFullReport').innerHTML = renderMd(ad.report);
   };
   renderDash();
+  const lawCounts = {}; Object.values(DATA.bySubject).forEach(sd => Object.entries(sd.law_alert_counts || {}).forEach(([k,v]) => lawCounts[k] = (lawCounts[k]||0)+v));
+  document.getElementById('lawSummaryTable').innerHTML = `<table class="data-table"><thead><tr><th>重大修法法規</th><th style="text-align:center;">受影響舊選擇題數</th></tr></thead><tbody>${Object.entries(lawCounts).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<tr><td><strong>${esc(l)}</strong></td><td style="text-align:center;font-weight:900;">${c} 題</td></tr>`).join('')}</tbody></table>`;
 
-  const lawCounts = {};
-  Object.values(DATA.bySubject).forEach(sd => Object.entries(sd.law_alert_counts || {}).forEach(([k, v]) => lawCounts[k] = (lawCounts[k] || 0) + v));
-  document.getElementById('lawSummaryTable').innerHTML = `<table class="data-table"><thead><tr><th>重大修法法規與施行年度</th><th style="text-align:center;">受影響舊選擇題數</th></tr></thead><tbody>${
-    Object.entries(lawCounts).sort((a,b) => b[1]-a[1]).map(([l,c]) => `<tr><td><strong>${esc(l)}</strong></td><td style="text-align:center;font-weight:900;">${c} 題</td></tr>`).join('')
-  }</tbody></table>`;
-
-  // ================= VIEW 5: PROFILE & BADGES =================
+  // ================= VIEW 6: PROFILE, CHEER GALLERY & BADGES =================
   const renderProfile = () => {
-    const ansVals = Object.values(STATE.answered);
-    const totalAns = ansVals.length;
-    const totalOk = ansVals.filter(x => x.ok).length;
-    const acc = totalAns ? (totalOk / totalAns * 100).toFixed(1) + '%' : '—';
-    const lvInfo = getLevelInfo(STATE.xp);
-    const coveredSubs = DATA.subjects.filter(sub => DATA.mcqs.some(m => m.sub === sub && STATE.answered[m.id])).length;
+    const ansVals = Object.values(STATE.answered), totalAns = ansVals.length, totalOk = ansVals.filter(x=>x.ok).length;
+    const acc = totalAns ? (totalOk/totalAns*100).toFixed(1)+'%' : '—', lv = getLevelInfo(STATE.xp);
+    const coveredSubs = DATA.subjects.filter(s => DATA.mcqs.some(m => m.sub===s && STATE.answered[m.id])).length;
+    const unlockedSet = new Set(STATE.unlockedCards || []);
 
     document.getElementById('progKpiGrid').innerHTML = [
-      ['冒險者等級', `Lv.${lvInfo.lv}`, `${lvInfo.title}（距下級 ${lvInfo.nextNeed} XP）`],
-      ['已刷選擇題', `${totalAns} / 4,080`, `總正確率 ${acc}`],
-      ['歷史最高連擊', `${STATE.maxCombo} COMBO`, `連續打卡 ${STATE.streakDays} 天`],
-      ['待消滅錯題', `${STATE.wrong.length} 題`, '復仇答對自動移除＋雙倍 XP'],
-      ['已精熟申論', `${STATE.doneEssay.length} / 204`, `模擬考最高 ${STATE.mockBest} / 60 分`],
-    ].map(([l, v, s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
+      ['冒險者等級',`Lv.${lv.lv}`,`${lv.title}（差 ${lv.nextNeed} XP）`],
+      ['已刷選擇題',`${totalAns} / 4,080`,`正確率 ${acc}`],
+      ['應援加油卡',`${unlockedSet.size} / 24`,'每答對 5 題解鎖 1 張'],
+      ['專注番茄鐘',`${STATE.totalPomodoros || 0} 顆 🍅`,`必考閃卡熟記 ${(STATE.fcMastered||[]).length}/100`],
+      ['待消滅錯題',`${STATE.wrong.length} 題`,`精熟申論 ${STATE.doneEssay.length}/204`],
+    ].map(([l,v,s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
+
+    document.getElementById('galleryCount').textContent = unlockedSet.size;
+    document.getElementById('cheerGallery').innerHTML = DATA.cheerCards.map(c => {
+      const ok = unlockedSet.has(c.id);
+      return `<div class="cg-item ${ok?'':'locked'}" data-cg="${esc(c.id)}" style="${ok?`border-color:${c.color};`:''}">
+        <img class="cg-thumb" src="${c.img}" alt="${esc(c.name)}" loading="lazy">
+        <div class="cg-meta">
+          <div style="font-weight:900;display:flex;justify-content:space-between;"><span>${ok?esc(c.name):'？？？'}</span><span style="color:${c.color};">${c.rarity}</span></div>
+          <div style="font-size:.72rem;color:var(--text-muted);">${esc(c.team)}</div>
+        </div>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('[data-cg]').forEach(el => el.addEventListener('click', () => {
+      const c = DATA.cheerCards.find(x => x.id === el.dataset.cg);
+      if (!unlockedSet.has(c.id)) { showToast('🔒 再多答對 5 題就能解鎖新啦啦隊卡片！'); return; }
+      playTone('cheer'); showCheerCardModal(c, false);
+    }));
 
     const badges = [
-      ['🌱', '初試啼聲', '完成第 1 題選擇題作答', totalAns >= 1],
-      ['🔥', '五連斬', '達成 5 連擊 Combo', STATE.maxCombo >= 5],
-      ['⚡', '十連考神', '達成 10 連擊 Combo', STATE.maxCombo >= 10],
-      ['💯', '百題斬', '累積作答達 100 題選擇題', totalAns >= 100],
-      ['⚔️', '五百強者', '累積作答達 500 題選擇題', totalAns >= 500],
-      ['👑', '千題霸主', '累積作答達 1,000 題選擇題', totalAns >= 1000],
-      ['✍️', '申論破冰', '標記精熟第 1 題申論擬答', STATE.doneEssay.length >= 1],
-      ['📚', '申論十全', '標記精熟 10 題以上申論擬答', STATE.doneEssay.length >= 10],
-      ['🎯', '模擬考黃金線', '40 題模擬考拿下 45 分以上', STATE.mockBest >= 45],
-      ['🌈', '五科制霸', '五個考科皆有刷題紀錄', coveredSubs >= 5],
-      ['📅', '七日恆心', '連續學習打卡滿 7 天', STATE.streakDays >= 7],
-      ['☁️', '雲端旅人', '成功連結 GitHub 跨裝置同步', !!SYNC_CFG.username],
+      ['🌱','初試啼聲','完成第 1 題選擇題作答', totalAns >= 1],
+      ['⚾','啦啦隊首應援','解鎖第 1 張中職啦啦隊加油卡', unlockedSet.size >= 1],
+      ['🏟️','六隊全制霸','收集 12 張以上應援加油卡', unlockedSet.size >= 12],
+      ['🍅','專注達人','完成第 1 顆專注番茄鐘', (STATE.totalPomodoros||0) >= 1],
+      ['🃏','閃卡記憶王','記熟 20 張以上必考閃卡', (STATE.fcMastered||[]).length >= 20],
+      ['🔥','五連斬','達成 5 連擊 Combo', STATE.maxCombo >= 5],
+      ['⚡','十連考神','達成 10 連擊 Combo', STATE.maxCombo >= 10],
+      ['💯','百題斬','累積作答達 100 題選擇題', totalAns >= 100],
+      ['👑','千題霸主','累積作答達 1,000 題選擇題', totalAns >= 1000],
+      ['✍️','申論破冰','精熟第 1 題申論擬答', STATE.doneEssay.length >= 1],
+      ['🎯','模擬黃金線','40 題模擬考達 45 分以上', STATE.mockBest >= 45],
+      ['☁️','雲端旅人','連結 GitHub 跨裝置同步', !!SYNC_CFG.username],
     ];
-    document.getElementById('badgeGrid').innerHTML = badges.map(([ic, n, d, ok]) => `
-      <div class="ach-card ${ok ? 'unlocked' : ''}">
-        <div class="ach-icon">${ic}</div>
-        <div class="ach-name">${n} ${ok ? '✓' : ''}</div>
-        <div class="ach-desc">${d}</div>
-      </div>`).join('');
+    document.getElementById('badgeGrid').innerHTML = badges.map(([ic,n,d,ok]) => `<div class="ach-card ${ok?'unlocked':''}"><div style="font-size:1.7rem;">${ic}</div><div style="font-weight:900;font-size:.9rem;">${n} ${ok?'✓':''}</div><div style="font-size:.76rem;color:var(--text-muted);">${d}</div></div>`).join('');
 
-    document.getElementById('progSubjectTable').innerHTML = `<table class="data-table"><thead><tr><th>科目</th><th>已刷選擇題</th><th>正確率</th><th>待消滅錯題</th><th>已精熟申論</th></tr></thead><tbody>${
-      DATA.subjects.map(sub => {
-        const sm = DATA.mcqs.filter(m => m.sub === sub);
-        const sa = sm.filter(m => STATE.answered[m.id]);
-        const sok = sa.filter(m => STATE.answered[m.id].ok).length;
-        const sw = sm.filter(m => STATE.wrong.includes(m.id)).length;
-        const se = DATA.essays.filter(e => e.sub === sub);
-        const sed = se.filter(e => STATE.doneEssay.includes(e.id)).length;
-        return `<tr><td><strong>${DATA.subjectIcons[sub]} ${esc(sub)}</strong></td><td>${sa.length} / ${sm.length}</td><td>${sa.length ? (sok/sa.length*100).toFixed(1)+'%' : '—'}</td><td style="color:var(--danger);font-weight:800;">${sw} 題</td><td>${sed} / ${se.length}</td></tr>`;
-      }).join('')
-    }</tbody></table>`;
+    document.getElementById('progSubjectTable').innerHTML = `<table class="data-table"><thead><tr><th>科目</th><th>已刷選擇題</th><th>正確率</th><th>待消滅錯題</th><th>已精熟申論</th></tr></thead><tbody>${DATA.subjects.map(sub=>{const sm=DATA.mcqs.filter(m=>m.sub===sub), sa=sm.filter(m=>STATE.answered[m.id]), sok=sa.filter(m=>STATE.answered[m.id].ok).length, sw=sm.filter(m=>STATE.wrong.includes(m.id)).length, se=DATA.essays.filter(e=>e.sub===sub), sed=se.filter(e=>STATE.doneEssay.includes(e.id)).length; return `<tr><td><strong>${DATA.subjectIcons[sub]} ${esc(sub)}</strong></td><td>${sa.length}/${sm.length}</td><td>${sa.length?(sok/sa.length*100).toFixed(1)+'%':'—'}</td><td style="color:var(--danger);font-weight:800;">${sw} 題</td><td>${sed}/${se.length}</td></tr>`;}).join('')}</tbody></table>`;
   };
 
   document.getElementById('goWrongArenaBtn').addEventListener('click', () => { switchView('arena'); startArenaSession('wrong'); });
@@ -2032,23 +1931,15 @@ kbd {
   });
   document.getElementById('importStateInput').addEventListener('change', (ev) => {
     const f = ev.target.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        STATE = mergeStates(STATE, JSON.parse(r.result));
-        saveAndAutoSync(); applyPrefs(); updateHud(); renderProfile();
-        showToast('📂 學習紀錄已智慧合併匯入！', true);
-      } catch { alert('JSON 格式錯誤！'); }
-    };
-    r.readAsText(f);
+    const r = new FileReader(); r.onload = () => { try { STATE = mergeStates(STATE, JSON.parse(r.result)); saveAndAutoSync(); applyPrefs(); updateHud(); renderProfile(); showToast('📂 已匯入！', true); } catch { alert('格式錯誤'); } }; r.readAsText(f);
   });
   document.getElementById('resetStateBtn').addEventListener('click', () => {
-    if (!confirm('確定清除本機所有刷題、等級與錯題紀錄？（若已連結雲端，請先解除連結）')) return;
-    localStorage.removeItem(STORAGE_KEY);
-    STATE = defaultState(); applyPrefs(); updateHud(); renderProfile(); startArenaSession('drill');
+    if (!confirm('確定清除本機所有刷題、應援圖鑑與番茄鐘紀錄？')) return;
+    localStorage.removeItem(STORAGE_KEY); STATE = defaultState(); applyPrefs(); updateHud(); renderProfile(); startArenaSession('drill');
   });
 
   // Boot!
+  checkUnlockOnBoot();
   updateHud();
   startArenaSession('drill');
 })();
