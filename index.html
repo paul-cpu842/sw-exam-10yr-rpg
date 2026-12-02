@@ -696,9 +696,9 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
       <select id="aYearSel"><option value="ALL">全部十年 (106–115)</option></select>
       <select id="aTopicSel"><option value="ALL">全部主題章節</option></select>
       <select id="aPoolSel">
-        <option value="UNSEEN">優先抽尚未刷過的題目</option>
-        <option value="EXPLAINED">💡 僅抽精選詳解題 (140題)</option>
-        <option value="ALL">全題庫隨機抽題</option>
+        <option value="UNSEEN">優先抽尚未刷過的題目（4,080 題全附解析）</option>
+        <option value="EXPLAINED">⭐ 優先抽高頻重點／官方更正題 (140題)</option>
+        <option value="ALL">全題庫隨機抽題（4,080 題全附解析）</option>
       </select>
       <button class="btn btn-primary" id="aStartBtn">🎮 開始闖關 (15題)</button>
     </div>
@@ -753,8 +753,8 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
       <select id="mYearFilter"><option value="ALL">全部年份 (106–115)</option></select>
       <select id="mTopicFilter"><option value="ALL">全部主題分類</option></select>
       <select id="mSpecialFilter">
-        <option value="ALL">全部選擇題 (4,080)</option>
-        <option value="EXPLAINED">💡 僅看精選詳解題 (140)</option>
+        <option value="ALL">全部選擇題 (4,080 題全附解析)</option>
+        <option value="EXPLAINED">⭐ 高頻重點專題題 (140)</option>
         <option value="CORRECTED">🔄 僅看官方更正題 (32)</option>
         <option value="LAW">⚠️ 僅看修法提醒題 (151)</option>
         <option value="WRONG">❌ 僅看我的錯題本</option>
@@ -1199,7 +1199,8 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
           </div>
           <div style="font-size:.92rem;font-weight:900;color:${card.color};margin:4px 0 6px;">${esc(card.chant)}</div>
           <div style="font-size:.9rem;line-height:1.65;color:#f1f5f9;">「${esc(card.msg)}」</div>
-          <div style="display:flex;gap:10px;margin-top:14px;">
+          ${card.credit ? `<div style="font-size:.66rem;color:#94a3b8;margin-top:6px;">${esc(card.credit)}</div>` : ''}
+          <div style="display:flex;gap:10px;margin-top:12px;">
             <button class="btn btn-gold" id="closeCheerBtn" style="flex:1;">🔥 謝謝加油！繼續答題！</button>
           </div>
         </div>
@@ -1514,7 +1515,7 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     } else if (mode === 'law') { pool = pool.filter(m => m.c || m.lu || (m.la && m.la.length)); }
     else if (mode === 'mock') { count = 40; mockSecondsLeft = 40 * 60; }
     else {
-      if (pt === 'EXPLAINED') pool = pool.filter(m => m.ex);
+      if (pt === 'EXPLAINED') pool = pool.filter(m => m.et);
       else if (pt === 'UNSEEN') { const u = pool.filter(m => !STATE.answered[m.id]); if (u.length >= 10) pool = u; }
     }
     if (!pool.length) { document.getElementById('arenaStage').innerHTML = '<div class="arena-shell">查無符合條件的題目，請調整篩選！</div>'; return; }
@@ -1590,15 +1591,19 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     saveAndAutoSync(); renderArena();
   };
 
+  let arenaReviewFilter = 'ALL';
   const renderArena = () => {
     const stage = document.getElementById('arenaStage');
     if (arenaDone) {
       const total = arenaQueue.length, okCnt = arenaQueue.filter(m => arenaAnswers[m.id] && isChoiceCorrect(m.a, arenaAnswers[m.id])).length;
       const pct = Math.round(okCnt / total * 100), sc = (okCnt * 1.5).toFixed(1);
       const wrongs = arenaQueue.filter(m => !arenaAnswers[m.id] || !isChoiceCorrect(m.a, arenaAnswers[m.id]));
-      stage.innerHTML = `<div class="arena-shell"><div style="text-align:center;padding:12px 0 20px;"><div style="font-size:3rem;">${pct>=80?'🏆':pct>=60?'🎯':'💪'}</div><h2 style="font-size:1.5rem;margin:6px 0;">${arenaMode==='mock'?`模擬考成績：${sc} / 60 分`:`本輪闖關完成！正確率 ${pct}%`}</h2><p style="color:var(--text-muted);">答對 <strong>${okCnt}</strong> / ${total} 題</p><div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px;"><button class="btn btn-primary btn-lg" id="arenaReplayBtn">🚀 再刷一輪</button>${wrongs.length?'<button class="btn btn-success btn-lg" id="arenaRevBtn">⚔️ 立刻重練錯題</button>':''}</div></div>${wrongs.length?`<h3>❌ 本輪錯題速覽（共 ${wrongs.length} 題）</h3>`+wrongs.map((m,i)=>`<div class="feedback-panel bad" style="margin-bottom:10px;"><div style="font-weight:800;">${i+1}. [${esc(m.sub)}｜${esc(m.s)} 第${m.no}題] ${esc(m.q)}</div><div style="margin-top:6px;">你的答案：<strong>${esc(arenaAnswers[m.id]||'未作答')}</strong> ｜ 正解：<span class="badge badge-success">${esc(m.a)}</span></div>${m.ex?`<div style="margin-top:6px;">💡 ${esc(m.ex)}</div>`:''}</div>`).join(''):''}</div>`;
+      const shownItems = arenaReviewFilter === 'WRONG' ? wrongs : arenaQueue;
+      stage.innerHTML = `<div class="arena-shell"><div style="text-align:center;padding:12px 0 20px;"><div style="font-size:3rem;">${pct>=80?'🏆':pct>=60?'🎯':'💪'}</div><h2 style="font-size:1.5rem;margin:6px 0;">${arenaMode==='mock'?`模擬考成績：${sc} / 60 分`:`本輪闖關完成！正確率 ${pct}%`}</h2><p style="color:var(--text-muted);">答對 <strong>${okCnt}</strong> / ${total} 題</p><div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px;"><button class="btn btn-primary btn-lg" id="arenaReplayBtn">🚀 再刷一輪</button>${wrongs.length?'<button class="btn btn-success btn-lg" id="arenaRevBtn">⚔️ 立刻重練錯題</button>':''}</div></div><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 12px;"><h3 style="margin:0;">📖 本輪逐題完整解析（答對與答錯皆可複習）</h3><div style="display:flex;gap:8px;"><button class="btn ${arenaReviewFilter==='ALL'?'btn-primary':''}" id="revAllBtn">全部 ${total} 題</button><button class="btn ${arenaReviewFilter==='WRONG'?'btn-danger':''}" id="revWrongBtn">只看錯題 (${wrongs.length})</button></div></div>${shownItems.map((m,i)=>{const ch=arenaAnswers[m.id]; const ok=ch && isChoiceCorrect(m.a,ch); const law=m.lu?`<div class="alert-box"><strong>⚠️ 修法提醒：</strong>${esc(m.lu)}</div>`:(m.la?.length?`<div class="alert-box">${esc(m.la.join(' '))}</div>`:''); return `<div class="feedback-panel ${ok?'ok':'bad'}" style="margin-bottom:11px;"><div style="font-weight:800;">${ok?'✅':'❌'} ${i+1}. [${esc(m.sub)}｜${esc(m.s)} 第${m.no}題] ${esc(m.q)}</div><div style="margin-top:6px;">你的答案：<strong>${esc(ch||'未作答')}</strong> ｜ 官方正解：<span class="badge badge-success">${esc(m.a)}</span>${m.kc?` <span class="badge badge-primary">${esc(m.kc)}</span>`:''}</div><div style="margin-top:6px;"><strong>💡 題目解析：</strong>${esc(m.ex||'')}</div>${law}</div>`;}).join('')}</div>`;
       document.getElementById('arenaReplayBtn').addEventListener('click', () => startArenaSession(arenaMode));
       const rb = document.getElementById('arenaRevBtn'); if (rb) rb.addEventListener('click', () => startArenaSession('wrong'));
+      document.getElementById('revAllBtn').addEventListener('click', () => { arenaReviewFilter = 'ALL'; renderArena(); });
+      document.getElementById('revWrongBtn').addEventListener('click', () => { arenaReviewFilter = 'WRONG'; renderArena(); });
       return;
     }
     const m = arenaQueue[arenaIdx], userCh = arenaAnswers[m.id], revealed = arenaMode !== 'mock' && !!userCh;
@@ -1614,10 +1619,10 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
       const ok = isChoiceCorrect(m.a, userCh);
       const corr = m.c ? ` <span class="badge badge-danger">🔄 更正：${esc(m.oa)}→${esc(m.a)}（${esc(m.cn)}）</span>` : '';
       const law = m.lu ? `<div class="alert-box"><strong>⚠️ 修法提醒：</strong>${esc(m.lu)}</div>` : (m.la?.length ? `<div class="alert-box">${esc(m.la.join(' '))}</div>` : '');
-      fbHtml = `<div class="feedback-panel ${ok?'ok':'bad'}"><div style="font-size:1.05rem;font-weight:900;">${ok?'🎉 答對了！漂亮！':`💡 答錯了，官方正解是 (${esc(m.a)})`}${corr}</div>${m.ex?`<div style="margin-top:8px;"><strong>精選解析（${esc(m.kc)}）：</strong>${esc(m.ex)}</div>`:''}${law}</div>`;
+      fbHtml = `<div class="feedback-panel ${ok?'ok':'bad'}"><div style="font-size:1.05rem;font-weight:900;">${ok?'🎉 答對了！漂亮！':`💡 答錯了，官方正解是 (${esc(m.a)})`}${corr}</div><div style="margin-top:8px;"><strong>💡 題目解析${m.kc?`（${esc(m.kc)}）`:''}：</strong>${esc(m.ex||'')}</div>${law}</div>`;
     }
     const mb = arenaMode==='wrong'?'<span class="badge badge-danger">⚔️ 錯題復仇戰</span>':arenaMode==='mock'?`<span class="badge badge-warn" id="mockTimerDisplay">⏱️ ${fmtTime(Math.max(0,mockSecondsLeft))}</span>`:arenaMode==='law'?'<span class="badge badge-warn">🚨 修法＆更正特訓</span>':'<span class="badge badge-primary">⚡ 閃電闖關</span>';
-    stage.innerHTML = `<div class="arena-shell"><div class="arena-progress-track"><div class="arena-progress-fill" style="width:${pct}%"></div></div><div class="arena-header"><div class="q-meta-left">${mb}<span class="badge badge-primary">${DATA.subjectIcons[m.sub]} ${esc(m.sub)}</span><span class="badge">${esc(m.s)} 第${m.no}題</span><span class="badge">${esc(m.t)}</span>${m.ex?'<span class="badge badge-success">💡 名師詳解</span>':''}</div><div style="display:flex;align-items:center;gap:8px;"><span style="font-weight:900;color:var(--primary);">第 ${arenaIdx+1} / ${arenaQueue.length} 題</span><button class="star-btn" id="arenaStarBtn">${isStar?'⭐':'☆'}</button></div></div><div class="q-stem">${esc(m.q)}</div><div class="opts-stack">${optsHtml}</div>${fbHtml}<div class="arena-footer"><div class="kbd-hint">快捷鍵：<kbd>1</kbd>–<kbd>4</kbd> 作答 ｜ <kbd>Enter</kbd> / <kbd>→</kbd> 下一題 ｜ <kbd>S</kbd> 收藏</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn" id="arenaPrevBtn" ${arenaIdx===0?'disabled':''}>← 上一題</button>${arenaMode==='mock'?(arenaIdx<arenaQueue.length-1?'<button class="btn btn-primary btn-lg" id="arenaNextBtn">下一題 →</button><button class="btn btn-success" id="arenaFinishBtn">交卷</button>':'<button class="btn btn-success btn-lg" id="arenaFinishBtn">🏁 交卷算分</button>'):(arenaIdx<arenaQueue.length-1?'<button class="btn btn-primary btn-lg" id="arenaNextBtn">下一題 →</button>':'<button class="btn btn-success btn-lg" id="arenaFinishBtn">🏁 查看本輪成績</button>')}</div></div></div>`;
+    stage.innerHTML = `<div class="arena-shell"><div class="arena-progress-track"><div class="arena-progress-fill" style="width:${pct}%"></div></div><div class="arena-header"><div class="q-meta-left">${mb}<span class="badge badge-primary">${DATA.subjectIcons[m.sub]} ${esc(m.sub)}</span><span class="badge">${esc(m.s)} 第${m.no}題</span><span class="badge">${esc(m.t)}</span><span class="badge badge-success">💡 附詳解</span></div><div style="display:flex;align-items:center;gap:8px;"><span style="font-weight:900;color:var(--primary);">第 ${arenaIdx+1} / ${arenaQueue.length} 題</span><button class="star-btn" id="arenaStarBtn">${isStar?'⭐':'☆'}</button></div></div><div class="q-stem">${esc(m.q)}</div><div class="opts-stack">${optsHtml}</div>${fbHtml}<div class="arena-footer"><div class="kbd-hint">快捷鍵：<kbd>1</kbd>–<kbd>4</kbd> 作答 ｜ <kbd>Enter</kbd> / <kbd>→</kbd> 下一題 ｜ <kbd>S</kbd> 收藏</div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn" id="arenaPrevBtn" ${arenaIdx===0?'disabled':''}>← 上一題</button>${arenaMode==='mock'?(arenaIdx<arenaQueue.length-1?'<button class="btn btn-primary btn-lg" id="arenaNextBtn">下一題 →</button><button class="btn btn-success" id="arenaFinishBtn">交卷</button>':'<button class="btn btn-success btn-lg" id="arenaFinishBtn">🏁 交卷算分</button>'):(arenaIdx<arenaQueue.length-1?'<button class="btn btn-primary btn-lg" id="arenaNextBtn">下一題 →</button>':'<button class="btn btn-success btn-lg" id="arenaFinishBtn">🏁 查看本輪成績</button>')}</div></div></div>`;
     stage.querySelectorAll('[data-aopt]').forEach(b => b.addEventListener('click', () => answerArenaItem(b.dataset.aopt)));
     document.getElementById('arenaStarBtn').addEventListener('click', () => {
       if (STATE.starMcq.includes(m.id)) STATE.starMcq = STATE.starMcq.filter(x => x !== m.id);
@@ -1804,7 +1809,7 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     const sub = document.getElementById('mSubFilter').value, yr = document.getElementById('mYearFilter').value, top = document.getElementById('mTopicFilter').value, sp = document.getElementById('mSpecialFilter').value, q = document.getElementById('mSearch').value.trim().toLowerCase();
     const list = DATA.mcqs.filter(m => {
       if (sub!=='ALL'&&m.sub!==sub) return false; if (yr!=='ALL'&&String(m.y)!==yr) return false; if (top!=='ALL'&&m.t!==top) return false;
-      if (sp==='EXPLAINED'&&!m.ex) return false; if (sp==='CORRECTED'&&!m.c) return false; if (sp==='LAW'&&!(m.lu||(m.la&&m.la.length))) return false;
+      if (sp==='EXPLAINED'&&!m.et) return false; if (sp==='CORRECTED'&&!m.c) return false; if (sp==='LAW'&&!(m.lu||(m.la&&m.la.length))) return false;
       if (sp==='WRONG'&&!STATE.wrong.includes(m.id)) return false; if (sp==='STAR'&&!STATE.starMcq.includes(m.id)) return false;
       if (q && !(m.q+' '+m.o.join(' ')+' '+m.t+' '+m.ex+' '+m.kc).toLowerCase().includes(q)) return false;
       return true;
@@ -1823,7 +1828,7 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
       if (show) {
         const corr = m.c ? ` <span class="badge badge-danger">🔄 更正：${esc(m.oa)}→${esc(m.a)}（${esc(m.cn)}）</span>` : '';
         const law = m.lu ? `<div class="alert-box"><strong>⚠️ 修法提醒：</strong>${esc(m.lu)}</div>` : (m.la?.length ? `<div class="alert-box">${esc(m.la.join(' '))}</div>` : '');
-        rev = `<div class="feedback-panel"><div><strong>官方正解：</strong><span class="badge badge-success">${esc(m.a)}</span>${corr}</div>${m.ex?`<div style="margin-top:8px;"><strong>💡 精選解析（${esc(m.kc)}）：</strong>${esc(m.ex)}</div>`:''}${law}</div>`;
+        rev = `<div class="feedback-panel ${rec?(rec.ok?'ok':'bad'):''}"><div><strong>官方正解：</strong><span class="badge badge-success">${esc(m.a)}</span>${corr}${m.kc?` <span class="badge badge-primary">${esc(m.kc)}</span>`:''}</div><div style="margin-top:8px;"><strong>💡 題目解析：</strong>${esc(m.ex||'')}</div>${law}</div>`;
       }
       return `<article class="q-card"><div class="q-meta"><div class="q-meta-left"><span class="badge badge-primary">${DATA.subjectIcons[m.sub]} ${esc(m.sub)}</span><span class="badge">${esc(m.s)} 第${m.no}題</span><span class="badge">${esc(m.t)}</span>${m.ex?'<span class="badge badge-success">💡 詳解</span>':''}${m.c?'<span class="badge badge-danger">🔄 更正</span>':''}${isW?'<span class="badge badge-danger">❌ 錯題</span>':''}</div><button class="star-btn" data-starm="${esc(m.id)}">${isS?'⭐':'☆'}</button></div><div class="q-stem">${esc(m.q)}</div><div class="opts-grid-2">${opts}</div>${rev}</article>`;
     }).join('') || '<div class="card">查無符合條件的選擇題。</div>';
