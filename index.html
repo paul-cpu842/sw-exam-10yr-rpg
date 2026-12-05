@@ -666,10 +666,10 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
 
     <div class="cheer-meter">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <strong style="font-size:.92rem;" id="cheerMeterLabel">⚾ 再答對 5 題解鎖下一張「中職啦啦隊人氣女孩加油卡」！</strong>
+        <strong style="font-size:.92rem;" id="cheerMeterLabel">⚾🏀🏐 再答對 5 題解鎖下一張「台灣職棒／職籃／職排啦啦隊加油卡」！</strong>
         <div class="baseball-dots" id="cheerDots"></div>
       </div>
-      <button class="btn btn-gold" style="padding:7px 13px;font-size:.8rem;" id="openGalleryShortcutBtn">⚾ 應援圖鑑 (<span id="cheerCountMini">0</span>/24)</button>
+      <button class="btn btn-gold" style="padding:7px 13px;font-size:.8rem;" id="openGalleryShortcutBtn">🌟 應援圖鑑 (<span id="cheerCountMini">0</span>/<span id="cheerTotalMini">40</span>)</button>
     </div>
 
     <div class="mode-grid">
@@ -799,10 +799,11 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     <div class="kpi-grid" id="progKpiGrid"></div>
 
     <div class="card">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
-        <h2 style="margin:0;">⚾ 中職六隊人氣啦啦隊・應援加油卡圖鑑（<span id="galleryCount">0</span> / 24）</h2>
-        <span style="font-size:.82rem;color:var(--text-muted);">每答對 5 題隨機解鎖一張新卡！點已解鎖卡片可重播加油語音與卡片</span>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;">🌟 台灣職棒・職籃・職排啦啦隊應援圖鑑（<span id="galleryCount">0</span> / <span id="galleryTotal">40</span>）</h2>
+        <span style="font-size:.8rem;color:var(--text-muted);">每累積答對 5 題解鎖 1 張！點已解鎖卡片可重播應援或自訂換成你的官宣美照</span>
       </div>
+      <div class="pill-row" id="cheerSportPills"></div>
       <div class="cheer-gallery" id="cheerGallery"></div>
     </div>
 
@@ -975,6 +976,9 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     doneEssay: [],
     fcMastered: [],
     unlockedCards: [],
+    cheerSchemaVer: 2,
+    cheerCorrectTotal: 0,
+    cheerClaimed: 0,
     cheerProgress: 0,
     totalPomodoros: 0,
     customPassHash: '',
@@ -1003,6 +1007,13 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
       }
       if (!st.daily || st.daily.date !== td) {
         st.daily = { date: td, solved: 0, wrongFixed: 0, essayDone: 0, maxCombo: 0, pomodoros: 0, fcDone: 0, claimed: [] };
+      }
+      // Migrate legacy V1 cheerProgress (which could stick at 4/5 across Gist syncs) to monotonic counters
+      if (!st.cheerSchemaVer || st.cheerSchemaVer < 2) {
+        st.cheerSchemaVer = 2;
+        st.cheerClaimed = (st.unlockedCards || []).length;
+        st.cheerCorrectTotal = st.cheerClaimed * 5;
+        st.cheerProgress = 0;
       }
       return st;
     } catch { return defaultState(); }
@@ -1183,47 +1194,97 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     renderPomo();
   }));
 
-  // ================= ⚾ CPBL CHEERLEADER REWARD SYSTEM (EVERY 5 CORRECT!) =================
+  // ================= ⚾🏀🏐 MULTI-SPORT CHEERLEADER REWARD SYSTEM (STRICT EVERY 5 CORRECT!) =================
+  const CUSTOM_IMG_KEY = 'sw_10yr_custom_card_imgs_v1';
+  const loadCustomImgs = () => { try { return JSON.parse(localStorage.getItem(CUSTOM_IMG_KEY) || '{}'); } catch { return {}; } };
+  let CUSTOM_IMGS = loadCustomImgs();
+  const getCardImg = (card) => CUSTOM_IMGS[card.id] || card.img;
+
   const cheerModal = document.getElementById('cheerModal');
-  const showCheerCardModal = (card, isNew = false) => {
-    const rarityLabel = card.rarity === 'UR' ? '✨ UR 傳說應援' : card.rarity === 'SSR' ? '🌟 SSR 超稀有' : '⚾ SR 人氣應援';
+  const showCheerCardModal = (card, isNew = false, extraNote = '') => {
+    const rarityLabel = card.rarity === 'UR' ? '✨ UR 傳說應援' : card.rarity === 'SSR' ? '🌟 SSR 超稀有' : '🔥 SR 人氣應援';
+    const hasCustom = !!CUSTOM_IMGS[card.id];
     document.getElementById('cheerCardHost').innerHTML = `
       <div class="holo-card" style="background:${card.bg};">
         <div class="holo-rarity">${rarityLabel}</div>
-        <div class="holo-team-tag">${esc(card.team)}</div>
-        <img class="holo-art" src="${card.img}" alt="${esc(card.name)}">
+        <div class="holo-team-tag">${esc(card.sport || '⚾ 職棒')}｜${esc(card.team)}</div>
+        <img class="holo-art" id="cheerModalImg" src="${getCardImg(card)}" alt="${esc(card.name)}">
         <div class="holo-info">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div style="font-size:1.35rem;font-weight:900;">${esc(card.name)} <span style="font-size:.82rem;color:${card.color};">${isNew ? '🆕 新解鎖！' : '❤️ 應援再臨'}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="font-size:1.3rem;font-weight:900;">${esc(card.name)} <span style="font-size:.82rem;color:${card.color};">${isNew ? '🆕 新解鎖！' : '❤️ 應援再臨'}</span></div>
             <span class="badge" style="background:rgba(250,204,21,.22);color:#fde047;border-color:#fde047;">+50 XP</span>
           </div>
+          ${extraNote ? `<div style="font-size:.8rem;color:#fde047;font-weight:800;margin-top:3px;">${esc(extraNote)}</div>` : ''}
           <div style="font-size:.92rem;font-weight:900;color:${card.color};margin:4px 0 6px;">${esc(card.chant)}</div>
           <div style="font-size:.9rem;line-height:1.65;color:#f1f5f9;">「${esc(card.msg)}」</div>
-          ${card.credit ? `<div style="font-size:.66rem;color:#94a3b8;margin-top:6px;">${esc(card.credit)}</div>` : ''}
-          <div style="display:flex;gap:10px;margin-top:12px;">
+          ${card.credit && !hasCustom ? `<div style="font-size:.66rem;color:#94a3b8;margin-top:6px;">${esc(card.credit)}</div>` : ''}
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
             <button class="btn btn-gold" id="closeCheerBtn" style="flex:1;">🔥 謝謝加油！繼續答題！</button>
+            <label class="btn" style="padding:8px 11px;font-size:.76rem;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3);" title="從手機或電腦相簿替換成你喜歡的官宣圖（僅存本機）">📷 換官宣圖<input type="file" id="swapCardImgInput" accept="image/*" style="display:none;"></label>
+            ${hasCustom ? '<button class="btn" id="resetCardImgBtn" style="padding:8px 10px;font-size:.76rem;background:rgba(255,255,255,.12);color:#fff;">↺ 還原</button>' : ''}
           </div>
         </div>
       </div>`;
     document.getElementById('closeCheerBtn').addEventListener('click', () => cheerModal.close());
-    cheerModal.showModal();
+    document.getElementById('swapCardImgInput').addEventListener('change', (ev) => {
+      const f = ev.target.files[0]; if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 560, scale = Math.min(1, maxW / img.width);
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          try {
+            CUSTOM_IMGS[card.id] = c.toDataURL('image/jpeg', 0.82);
+            localStorage.setItem(CUSTOM_IMG_KEY, JSON.stringify(CUSTOM_IMGS));
+            document.getElementById('cheerModalImg').src = CUSTOM_IMGS[card.id];
+            showToast(`📷 已更新 ${card.name} 的本機自訂官宣圖！`, true);
+            if (currentView === 'profile') renderProfile();
+          } catch { alert('瀏覽器本機儲存空間不足，請減少自訂圖片數量或選較小圖片。'); }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+    });
+    const rbtn = document.getElementById('resetCardImgBtn');
+    if (rbtn) rbtn.addEventListener('click', () => {
+      delete CUSTOM_IMGS[card.id];
+      localStorage.setItem(CUSTOM_IMG_KEY, JSON.stringify(CUSTOM_IMGS));
+      showCheerCardModal(card, isNew, extraNote);
+      if (currentView === 'profile') renderProfile();
+    });
+    if (!cheerModal.open) cheerModal.showModal();
+  };
+
+  const getCheerProgress = () => {
+    const total = STATE.cheerCorrectTotal || 0;
+    const claimed = STATE.cheerClaimed || 0;
+    return Math.max(0, Math.min(4, total - claimed * 5));
   };
 
   const renderCheerMeter = () => {
-    const prog = STATE.cheerProgress || 0;
+    const prog = getCheerProgress();
     const left = 5 - prog;
-    document.getElementById('cheerMeterLabel').textContent = `⚾ 再答對 ${left} 題解鎖下一張「中職啦啦隊人氣女孩加油卡」！`;
+    document.getElementById('cheerMeterLabel').textContent = `⚾🏀🏐 再答對 ${left} 題解鎖下一張「職棒／職籃／職排啦啦隊加油卡」！`;
     document.getElementById('cheerCountMini').textContent = (STATE.unlockedCards || []).length;
-    document.getElementById('cheerDots').innerHTML = [1,2,3,4,5].map(i => `<div class="b-dot ${i <= prog ? 'lit' : ''}">⚾</div>`).join('');
+    const totMini = document.getElementById('cheerTotalMini');
+    if (totMini) totMini.textContent = DATA.cheerCards.length;
+    document.getElementById('cheerDots').innerHTML = [1,2,3,4,5].map(i => `<div class="b-dot ${i <= prog ? 'lit' : ''}">★</div>`).join('');
   };
 
-  const recordCorrectForCheer = () => {
-    STATE.cheerProgress = (STATE.cheerProgress || 0) + 1;
-    if (STATE.cheerProgress >= 5) {
+  const recordCorrectForCheer = (suppressModal = false) => {
+    if (typeof STATE.cheerCorrectTotal !== 'number') STATE.cheerCorrectTotal = (STATE.cheerClaimed || 0) * 5;
+    if (typeof STATE.cheerClaimed !== 'number') STATE.cheerClaimed = Math.floor(STATE.cheerCorrectTotal / 5);
+    STATE.cheerCorrectTotal += 1;
+    const nextThreshold = (STATE.cheerClaimed + 1) * 5;
+    let reward = null;
+    if (STATE.cheerCorrectTotal >= nextThreshold) {
+      STATE.cheerClaimed = Math.floor(STATE.cheerCorrectTotal / 5);
       STATE.cheerProgress = 0;
       const unlocked = new Set(STATE.unlockedCards || []);
       let pool = DATA.cheerCards.filter(c => !unlocked.has(c.id));
-      // Guarantee UR on 5+ streak if uncollected UR exists!
       if (STATE.combo >= 5) {
         const urPool = pool.filter(c => c.rarity === 'UR');
         if (urPool.length) pool = urPool;
@@ -1231,15 +1292,19 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
       if (!pool.length) pool = DATA.cheerCards;
       const picked = pool[Math.floor(Math.random() * pool.length)];
       const isNew = !unlocked.has(picked.id);
-      if (isNew) {
-        STATE.unlockedCards = [...unlocked, picked.id];
+      if (isNew) STATE.unlockedCards = [...unlocked, picked.id];
+      awardXp(50, `🌟 達 5 題門檻！獲得 ${picked.name} 應援卡！`);
+      reward = { card: picked, isNew };
+      if (!suppressModal) {
+        playTone('cheer');
+        fireConfetti(110, [picked.color, '#ffffff', '#facc15', '#38bdf8']);
+        setTimeout(() => showCheerCardModal(picked, isNew), 220);
       }
-      awardXp(50, `⚾ 獲得 ${picked.name} 應援加油卡！`);
-      playTone('cheer');
-      fireConfetti(110, [picked.color, '#ffffff', '#facc15', '#38bdf8']);
-      setTimeout(() => showCheerCardModal(picked, isNew), 220);
+    } else {
+      STATE.cheerProgress = getCheerProgress();
     }
     renderCheerMeter();
+    return reward;
   };
 
   // ================= LEVEL, XP & DAILY QUESTS =================
@@ -1331,7 +1396,18 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     merged.fcMastered = [...new Set([...(remote.fcMastered || []), ...(local.fcMastered || [])])];
     merged.unlockedCards = [...new Set([...(remote.unlockedCards || []), ...(local.unlockedCards || [])])];
     merged.totalPomodoros = Math.max(local.totalPomodoros || 0, remote.totalPomodoros || 0);
-    merged.cheerProgress = Math.max(local.cheerProgress || 0, remote.cheerProgress || 0) % 5;
+    // Sync monotonic cheer counters safely (ignore legacy pre-V2 cheerProgress that caused the 4/5 loop!)
+    merged.cheerSchemaVer = 2;
+    if (remote.cheerSchemaVer >= 2) {
+      merged.cheerCorrectTotal = Math.max(local.cheerCorrectTotal || 0, remote.cheerCorrectTotal || 0);
+      merged.cheerClaimed = Math.max(local.cheerClaimed || 0, remote.cheerClaimed || 0);
+    } else {
+      merged.cheerCorrectTotal = local.cheerCorrectTotal || 0;
+      merged.cheerClaimed = local.cheerClaimed || 0;
+    }
+    if (merged.cheerCorrectTotal < merged.cheerClaimed * 5) merged.cheerCorrectTotal = merged.cheerClaimed * 5;
+    if (merged.cheerCorrectTotal >= (merged.cheerClaimed + 1) * 5) merged.cheerClaimed = Math.floor(merged.cheerCorrectTotal / 5);
+    merged.cheerProgress = merged.cheerCorrectTotal - merged.cheerClaimed * 5;
     if (remote.customPassHash && (remote.updatedAt || 0) > (local.updatedAt || 0)) merged.customPassHash = remote.customPassHash;
     merged.xp = Math.max(local.xp || 0, remote.xp || 0);
     merged.maxCombo = Math.max(local.maxCombo || 0, remote.maxCombo || 0);
@@ -1535,6 +1611,7 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
   const finishArena = () => {
     stopMockTimer(); arenaDone = true;
     let okCnt = 0;
+    const mockUnlocked = [];
     arenaQueue.forEach(m => {
       const ch = arenaAnswers[m.id];
       if (ch) {
@@ -1543,7 +1620,11 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
         if (arenaMode === 'mock') {
           STATE.answered[m.id] = { choice: ch, ok, ts: Date.now() };
           if (!ok && !STATE.wrong.includes(m.id)) STATE.wrong.push(m.id);
-          if (ok) { STATE.wrong = STATE.wrong.filter(id => id !== m.id); recordCorrectForCheer(); }
+          if (ok) {
+            STATE.wrong = STATE.wrong.filter(id => id !== m.id);
+            const rw = recordCorrectForCheer(true);
+            if (rw) mockUnlocked.push(rw);
+          }
           STATE.daily.solved++;
         }
       }
@@ -1554,6 +1635,12 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
       awardXp(score >= 45 ? 220 : 120, `完成模擬考（${score}/60分）`);
       fireConfetti(score >= 45 ? 110 : 50);
       saveAndAutoSync();
+      if (mockUnlocked.length) {
+        const last = mockUnlocked[mockUnlocked.length - 1];
+        const extra = mockUnlocked.length > 1 ? `🎉 本次模擬考一口氣解鎖 ${mockUnlocked.length} 張應援卡（${mockUnlocked.map(x=>x.card.name).join('、')}）！` : '';
+        playTone('cheer');
+        setTimeout(() => showCheerCardModal(last.card, last.isNew, extra), 350);
+      }
     } else if (okCnt >= Math.ceil(arenaQueue.length * .7)) { fireConfetti(80); playTone('combo'); }
     renderArena();
   };
@@ -1855,7 +1942,7 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     ['申論全擬答',`${ov.total_essays} 題`,'100% 附破題、大綱與擬答'],
     ['選擇分類題庫',`${ov.total_mcqs.toLocaleString()} 題`,'100% 考選部官方答案'],
     ['必考複習閃卡','100 張','五科高頻理論＋最新修法'],
-    ['啦啦隊應援卡','24 張','中職六隊每答對 5 題解鎖'],
+    ['啦啦隊應援卡',`${DATA.cheerCards.length} 張`,'職棒＋職籃＋職排每5題解鎖'],
   ].map(([l,v,s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
 
   let activeDashSub = DATA.subjects[0];
@@ -1879,6 +1966,7 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
   document.getElementById('lawSummaryTable').innerHTML = `<table class="data-table"><thead><tr><th>重大修法法規</th><th style="text-align:center;">受影響舊選擇題數</th></tr></thead><tbody>${Object.entries(lawCounts).sort((a,b)=>b[1]-a[1]).map(([l,c])=>`<tr><td><strong>${esc(l)}</strong></td><td style="text-align:center;font-weight:900;">${c} 題</td></tr>`).join('')}</tbody></table>`;
 
   // ================= VIEW 6: PROFILE, CHEER GALLERY & BADGES =================
+  let activeCheerSport = 'ALL';
   const renderProfile = () => {
     const ansVals = Object.values(STATE.answered), totalAns = ansVals.length, totalOk = ansVals.filter(x=>x.ok).length;
     const acc = totalAns ? (totalOk/totalAns*100).toFixed(1)+'%' : '—', lv = getLevelInfo(STATE.xp);
@@ -1888,25 +1976,37 @@ kbd { background: var(--surface-2); border: 1px solid var(--border); border-radi
     document.getElementById('progKpiGrid').innerHTML = [
       ['冒險者等級',`Lv.${lv.lv}`,`${lv.title}（差 ${lv.nextNeed} XP）`],
       ['已刷選擇題',`${totalAns} / 4,080`,`正確率 ${acc}`],
-      ['應援加油卡',`${unlockedSet.size} / 24`,'每答對 5 題解鎖 1 張'],
+      ['應援加油卡',`${unlockedSet.size} / ${DATA.cheerCards.length}`,'職棒・職籃・職排每 5 題解鎖'],
       ['專注番茄鐘',`${STATE.totalPomodoros || 0} 顆 🍅`,`必考閃卡熟記 ${(STATE.fcMastered||[]).length}/100`],
       ['待消滅錯題',`${STATE.wrong.length} 題`,`精熟申論 ${STATE.doneEssay.length}/204`],
     ].map(([l,v,s]) => `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
 
     document.getElementById('galleryCount').textContent = unlockedSet.size;
-    document.getElementById('cheerGallery').innerHTML = DATA.cheerCards.map(c => {
+    const gt = document.getElementById('galleryTotal'); if (gt) gt.textContent = DATA.cheerCards.length;
+
+    const sports = ['ALL', '⚾ 職棒', '🏀 職籃', '🏐 職排'];
+    document.getElementById('cheerSportPills').innerHTML = sports.map(sp => {
+      const cnt = sp === 'ALL' ? DATA.cheerCards.length : DATA.cheerCards.filter(c => c.sport === sp).length;
+      const unl = sp === 'ALL' ? unlockedSet.size : DATA.cheerCards.filter(c => c.sport === sp && unlockedSet.has(c.id)).length;
+      const lbl = sp === 'ALL' ? `🌟 全部 (${unl}/${cnt})` : `${sp} (${unl}/${cnt})`;
+      return `<button class="pill ${activeCheerSport===sp?'active':''}" data-csp="${esc(sp)}">${lbl}</button>`;
+    }).join('');
+    document.querySelectorAll('[data-csp]').forEach(b => b.addEventListener('click', () => { activeCheerSport = b.dataset.csp; renderProfile(); }));
+
+    const filteredCards = activeCheerSport === 'ALL' ? DATA.cheerCards : DATA.cheerCards.filter(c => c.sport === activeCheerSport);
+    document.getElementById('cheerGallery').innerHTML = filteredCards.map(c => {
       const ok = unlockedSet.has(c.id);
       return `<div class="cg-item ${ok?'':'locked'}" data-cg="${esc(c.id)}" style="${ok?`border-color:${c.color};`:''}">
-        <img class="cg-thumb" src="${c.img}" alt="${esc(c.name)}" loading="lazy">
+        <img class="cg-thumb" src="${getCardImg(c)}" alt="${esc(c.name)}" loading="lazy">
         <div class="cg-meta">
-          <div style="font-weight:900;display:flex;justify-content:space-between;"><span>${ok?esc(c.name):'？？？'}</span><span style="color:${c.color};">${c.rarity}</span></div>
-          <div style="font-size:.72rem;color:var(--text-muted);">${esc(c.team)}</div>
+          <div style="font-weight:900;display:flex;justify-content:space-between;gap:4px;"><span>${ok?esc(c.name):'？？？'}</span><span style="color:${c.color};">${c.rarity}</span></div>
+          <div style="font-size:.7rem;color:var(--text-muted);">${esc(c.sport || '')} ${esc(c.team)}</div>
         </div>
       </div>`;
     }).join('');
     document.querySelectorAll('[data-cg]').forEach(el => el.addEventListener('click', () => {
       const c = DATA.cheerCards.find(x => x.id === el.dataset.cg);
-      if (!unlockedSet.has(c.id)) { showToast('🔒 再多答對 5 題就能解鎖新啦啦隊卡片！'); return; }
+      if (!unlockedSet.has(c.id)) { showToast(`🔒 再累積答對 ${5 - getCheerProgress()} 題就能解鎖新應援卡！`); return; }
       playTone('cheer'); showCheerCardModal(c, false);
     }));
 
